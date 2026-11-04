@@ -21,11 +21,3 @@ public class QuantityByCategory
     public MovieCategory category;
     public int quantity;
 }
-
-public enum MovieCategory
-{
-    Actor,
-    Director,
-    ReleaseDecade,
-    Genre
-}

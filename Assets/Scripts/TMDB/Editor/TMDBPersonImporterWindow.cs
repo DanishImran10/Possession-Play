@@ -399,7 +399,7 @@ public class TMDBPersonImporterWindow : EditorWindow
         if (_targetAsset == null)
             return;
 
-        List<MoviePersonData> importedPeople = new();
+        List<MovieDataEntry> importedPeople = new();
 
         foreach (PersonSearchEntry entry in _searchEntries)
         {
@@ -416,7 +416,7 @@ public class TMDBPersonImporterWindow : EditorWindow
                 entry.Results[selectedIndex];
 
             importedPeople.Add(
-                new MoviePersonData
+                new MovieDataEntry
                 {
                     Id = selected.id,
                     Name = selected.name
@@ -435,21 +435,21 @@ public class TMDBPersonImporterWindow : EditorWindow
             "Import TMDB People"
         );
 
-        MoviePersonData[] existingPeople =
+        MovieDataEntry[] existingPeople =
             _category == ImportCategory.Actors
-                ? _targetAsset.Actors
-                : _targetAsset.Directors;
+                ? _targetAsset.GetDataByCategory(MovieCategory.Actor).data
+                : _targetAsset.GetDataByCategory(MovieCategory.Director).data;
 
-        List<MoviePersonData> finalPeople = append
-            ? new List<MoviePersonData>(existingPeople ?? Array.Empty<MoviePersonData>())
-            : new List<MoviePersonData>();
+        List<MovieDataEntry> finalPeople = append
+            ? new List<MovieDataEntry>(existingPeople ?? Array.Empty<MovieDataEntry>())
+            : new List<MovieDataEntry>();
 
         // Avoid importing the same TMDB person more than once.
         HashSet<int> existingIds = new(
             finalPeople.Select(person => person.Id)
         );
 
-        foreach (MoviePersonData person in importedPeople)
+        foreach (MovieDataEntry person in importedPeople)
         {
             if (existingIds.Add(person.Id))
             {
@@ -459,11 +459,11 @@ public class TMDBPersonImporterWindow : EditorWindow
 
         if (_category == ImportCategory.Actors)
         {
-            _targetAsset.Actors = finalPeople.ToArray();
+            _targetAsset.GetDataByCategory(MovieCategory.Actor).data = finalPeople.ToArray();
         }
         else
         {
-            _targetAsset.Directors = finalPeople.ToArray();
+            _targetAsset.GetDataByCategory(MovieCategory.Director).data = finalPeople.ToArray();
         }
 
         EditorUtility.SetDirty(_targetAsset);

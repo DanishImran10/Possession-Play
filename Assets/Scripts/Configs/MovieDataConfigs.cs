@@ -3,21 +3,36 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Scriptables/MovieDataConfigs")]
 public class MovieDataConfigs : ScriptableObject
 {
-    public MoviePersonData[] Actors;
-    public MoviePersonData[] Directors;
-    public MovieGenreData[] Genres;
-    public int[] ReleaseDecades;
+    public DataByCategory[] DataByCategoryArray;
+
+    public DataByCategory GetDataByCategory(MovieCategory category)
+    {
+        for (int i = 0; i < DataByCategoryArray.Length; i++)
+        {
+            if (category == DataByCategoryArray[i].category)
+                return DataByCategoryArray[i];
+        }
+        return null;
+    }
 }
 
-[System.Serializable]
-public class MoviePersonData
+public enum MovieCategory
 {
-    public int Id;
-    public string Name;
+    Actor,
+    Director,
+    Genre,
+    ReleaseDecade,
 }
 
 [System.Serializable]
-public class MovieGenreData
+public class DataByCategory
+{
+    public MovieCategory category;
+    public MovieDataEntry[] data;
+}
+
+[System.Serializable]
+public class MovieDataEntry
 {
     public int Id;
     public string Name;

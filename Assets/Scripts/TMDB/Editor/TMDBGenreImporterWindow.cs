@@ -263,19 +263,19 @@ public class TMDBGenreImporterWindow : EditorWindow
             "Import TMDB Genres"
         );
 
-        MovieGenreData[] importedGenres =
-            new MovieGenreData[_fetchedGenres.Length];
+        MovieDataEntry[] importedGenres =
+            new MovieDataEntry[_fetchedGenres.Length];
 
         for (int i = 0; i < _fetchedGenres.Length; i++)
         {
-            importedGenres[i] = new MovieGenreData
+            importedGenres[i] = new MovieDataEntry
             {
                 Id = _fetchedGenres[i].Id,
                 Name = _fetchedGenres[i].Name
             };
         }
 
-        _targetAsset.Genres = importedGenres;
+        _targetAsset.GetDataByCategory(MovieCategory.Genre).data = importedGenres;
 
         EditorUtility.SetDirty(_targetAsset);
         AssetDatabase.SaveAssets();
