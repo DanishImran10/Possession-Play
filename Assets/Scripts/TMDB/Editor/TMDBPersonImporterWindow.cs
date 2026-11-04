@@ -16,7 +16,7 @@ public class TMDBPersonImporterWindow : EditorWindow
         Directors
     }
 
-    [SerializeField] private MoviePuzzleConfigs _targetAsset;
+    [SerializeField] private MovieDataConfigs _targetAsset;
     [SerializeField] private ImportCategory _category;
 
     // This is deliberately not serialized or stored in the ScriptableObject.
@@ -54,10 +54,10 @@ public class TMDBPersonImporterWindow : EditorWindow
 
         EditorGUILayout.Space(8);
 
-        _targetAsset = (MoviePuzzleConfigs)EditorGUILayout.ObjectField(
+        _targetAsset = (MovieDataConfigs)EditorGUILayout.ObjectField(
             "Target Config",
             _targetAsset,
-            typeof(MoviePuzzleConfigs),
+            typeof(MovieDataConfigs),
             false
         );
 

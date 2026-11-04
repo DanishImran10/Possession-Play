@@ -35,21 +35,3 @@ public sealed class MovieData
         Genres = genres;
     }
 }
-
-public enum MovieCategory
-{
-    Actor,
-    Director,
-    ReleaseDecade,
-    Genre
-}
-
-[System.Serializable]
-public class MoviePuzzleData
-{
-    public MovieCategory Category;
-
-    public int ConditionId;
-
-    public string DisplayName;
-}

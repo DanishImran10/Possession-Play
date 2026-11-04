@@ -1,7 +1,7 @@
 using UnityEngine;
 
-[CreateAssetMenu(menuName = "Scriptables/MoviePuzzleConfigs")]
-public class MoviePuzzleConfigs : ScriptableObject
+[CreateAssetMenu(menuName = "Scriptables/MovieDataConfigs")]
+public class MovieDataConfigs : ScriptableObject
 {
     public MoviePersonData[] Actors;
     public MoviePersonData[] Directors;
