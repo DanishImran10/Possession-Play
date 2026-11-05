@@ -16,7 +16,7 @@ public class PuzzleGenerator
     {
         List<MoviePuzzleData> puzzleData = new List<MoviePuzzleData>(_puzzleConfigs.GetGridSize());
 
-        foreach (var element in _puzzleConfigs.sizeByCategories)
+        foreach (var element in _puzzleConfigs.CategoryInfoArray)
         {
             List<int> randomIndices = GenerateUniqueRandomIndices(element);
 
@@ -39,7 +39,7 @@ public class PuzzleGenerator
         return Random.Range(0, data.Length);
     }
 
-    private List<int> GenerateUniqueRandomIndices(QuantityByCategory element)
+    private List<int> GenerateUniqueRandomIndices(CategoryInfo element)
     {
         List<int> randomIndices = new List<int>(element.quantity);
         for (int i = 0; i < element.quantity; i++)

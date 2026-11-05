@@ -7,6 +7,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private string _accessToken;
     [SerializeField] private MovieDataConfigs _movieDataConfigs;
     [SerializeField] private MoviePuzzleConfigs _moviePuzzleConfigs;
+    [SerializeField] private HexGridConfigs _hexGridConfigs;
     [SerializeField] private GridController _gridController;
     private TMDBClient _tmdbClient;
     private PuzzleGenerator _puzzleGenerator;
@@ -15,7 +16,7 @@ public class GameController : MonoBehaviour
     {
         _tmdbClient = new TMDBClient(_accessToken);
         _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
-        _gridController.Initialize(_puzzleGenerator);
+        _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs);
     }
 
     private async void Start()

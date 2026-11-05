@@ -12,12 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e94e8175e442ad4d8814d6e56a4649f, type: 3}
   m_Name: MoviePuzzleConfigs
   m_EditorClassIdentifier: 
-  sizeByCategories:
+  CategoryInfoArray:
   - category: 0
-    quantity: 10
+    quantity: 16
+    allowSameCategoryNeighbors: 1
   - category: 1
-    quantity: 10
+    quantity: 6
+    allowSameCategoryNeighbors: 0
   - category: 2
-    quantity: 8
+    quantity: 6
+    allowSameCategoryNeighbors: 0
   - category: 3
     quantity: 3
+    allowSameCategoryNeighbors: 0

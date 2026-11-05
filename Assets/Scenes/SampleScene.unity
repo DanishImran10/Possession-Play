@@ -519,6 +519,7 @@ MonoBehaviour:
   _accessToken: eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhZTQ0YTBmNzVlOTIxMWI3NjBjMGJjYmZmZWU4NmRhYyIsIm5iZiI6MTc4ODk2MzA2OC4zMjQsInN1YiI6IjZhYTE2OGZjOGZiZmZhNjI4M2M5MzVmMCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.8UN6hs3zZCK8Ws3GljHu2_OmdfpD69AGiOqJgGwz1QI
   _movieDataConfigs: {fileID: 11400000, guid: 1f4f63866c278974ab0d4bf06444364f, type: 2}
   _moviePuzzleConfigs: {fileID: 11400000, guid: da5833e982a23994fbc77431110bd0af, type: 2}
+  _hexGridConfigs: {fileID: 11400000, guid: 16a99e2ee4c2f404db64eaf83889d648, type: 2}
   _gridController: {fileID: 1201989689}
 --- !u!1 &1614480322
 GameObject:
