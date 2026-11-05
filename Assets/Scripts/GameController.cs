@@ -1,0 +1,81 @@
+using System;
+using System.Threading.Tasks;
+using UnityEngine;
+
+public class GameController : MonoBehaviour
+{
+    [SerializeField] private string _accessToken;
+    [SerializeField] private MovieDataConfigs _movieDataConfigs;
+    [SerializeField] private MoviePuzzleConfigs _moviePuzzleConfigs;
+    [SerializeField] private GridController _gridController;
+    private TMDBClient _tmdbClient;
+    private PuzzleGenerator _puzzleGenerator;
+
+    private void Awake()
+    {
+        _tmdbClient = new TMDBClient(_accessToken);
+        _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
+        _gridController.Initialize(_puzzleGenerator);
+    }
+
+    private async void Start()
+    {
+        _gridController.LoadGame();
+
+        //try
+        //{
+        //    await TestMovieAsync();
+        //}
+        //catch (Exception exception)
+        //{
+        //    Debug.LogException(exception);
+        //}
+    }
+
+    private async Task TestMovieAsync()
+    {
+        MovieSearchResult[] results =
+            await _tmdbClient.SearchMoviesAsync("Inception");
+
+        if (results.Length == 0)
+        {
+            Debug.Log("No movies found.");
+            return;
+        }
+
+        foreach (MovieSearchResult result in results)
+        {
+            Debug.Log(
+                $"Search result: {result.title} ({result.release_date}) " +
+                $"ID: {result.id}"
+            );
+        }
+
+        MovieData movie =
+            await _tmdbClient.GetMovieAsync(results[0].id);
+
+        Debug.Log($"Title: {movie.Title}");
+        Debug.Log($"Release date: {movie.ReleaseDate}");
+
+        Debug.Log("Directors:");
+
+        foreach (MoviePerson director in movie.Directors)
+        {
+            Debug.Log($"- {director.Name}");
+        }
+
+        Debug.Log("Cast:");
+
+        foreach (MoviePerson actor in movie.Cast)
+        {
+            Debug.Log($"- {actor.Name}");
+        }
+
+        Debug.Log("Genres:");
+
+        foreach (string genre in movie.Genres)
+        {
+            Debug.Log($"- {genre}");
+        }
+    }
+}

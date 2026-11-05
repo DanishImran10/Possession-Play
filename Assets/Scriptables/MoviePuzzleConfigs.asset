@@ -12,13 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e94e8175e442ad4d8814d6e56a4649f, type: 3}
   m_Name: MoviePuzzleConfigs
   m_EditorClassIdentifier: 
-  gridSize: 31
   sizeByCategories:
   - category: 0
     quantity: 10
   - category: 1
     quantity: 10
-  - category: 3
-    quantity: 8
   - category: 2
+    quantity: 8
+  - category: 3
     quantity: 3
