@@ -149,6 +149,7 @@ GameObject:
   - component: {fileID: 3119864337710004185}
   - component: {fileID: 7125421298759937634}
   - component: {fileID: 7950786165814272647}
+  - component: {fileID: 6727340844668617358}
   m_Layer: 0
   m_Name: Hex
   m_TagString: Untagged
@@ -203,7 +204,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 744c1ff9ba482eb49ad6ade7921117aa, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -239,6 +240,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _displayText: {fileID: 3645614759334255555}
   _subHeadingText: {fileID: 4672777050854114787}
+  _hexOutline: {fileID: 6727340844668617358}
+--- !u!114 &6727340844668617358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2464752351909490650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  outlineMode: 0
+  outlineColor: {r: 1, g: 1, b: 1, a: 1}
+  outlineWidth: 20
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!1 &3181285300257014145
 GameObject:
   m_ObjectHideFlags: 0
