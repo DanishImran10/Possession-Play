@@ -13,7 +13,7 @@ public class GridController : MonoBehaviour
         _puzzleGenerator = puzzleGenerator;
 
         HexUtilities.Initialize(hexGridConfigs, moviePuzzleConfigs);
-        _gridData = new HexGridData(hexGridConfigs);
+        _gridData = new HexGridData();
         _hexGridView.Initialize(hexGridConfigs);
     }
 

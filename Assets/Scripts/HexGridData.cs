@@ -4,13 +4,6 @@ public class HexGridData
 {
     public List<HexData> HexDataList;
 
-    private HexGridConfigs _gridConfigs;
-
-    public HexGridData(HexGridConfigs hexGridConfigs)
-    {
-        _gridConfigs = hexGridConfigs;
-    }
-
     public List<HexData> GenerateHexData(List<MoviePuzzleData> puzzleData)
     {
         HexDataList = new List<HexData>(puzzleData.Count);
