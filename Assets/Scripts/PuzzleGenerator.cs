@@ -29,7 +29,7 @@ public class PuzzleGenerator
             }
         }
         
-        puzzleData.Shuffle();
+        ShufflePuzzleList(puzzleData);
         return puzzleData;
     }
 
@@ -55,6 +55,120 @@ public class PuzzleGenerator
             }
         }
         return randomIndices;
+    }
+
+    private bool ShufflePuzzleList(List<MoviePuzzleData> puzzleData)
+    {
+        int count = puzzleData.Count;
+
+        MoviePuzzleData[] originalData = puzzleData.ToArray();
+        MoviePuzzleData[] shuffledData = new MoviePuzzleData[count];
+
+        // Tracks which original item is assigned to each grid position.
+        int[] assignedIndices = new int[count];
+
+        // Items that haven't been assigned yet.
+        List<int> remainingIndices = new List<int>(count);
+
+        // Cache category restrictions.
+        bool[] allowSameCategoryNeighbors = new bool[count];
+
+        // Cache neighbors for every grid position.
+        HashSet<int>[] neighbors = new HashSet<int>[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            remainingIndices.Add(i);
+
+            allowSameCategoryNeighbors[i] =
+                _puzzleConfigs.GetCategoryInfo(originalData[i].category)
+                .allowSameCategoryNeighbors;
+
+            neighbors[i] = new HashSet<int>(HexUtilities.FindNeighbors(i));
+        }
+
+        // Check whether an item can be placed at a particular position.
+        bool IsValidPlacement(int candidateIndex, int position)
+        {
+            for (int i = 0; i < position; i++)
+            {
+                bool areNeighbors = neighbors[position].Contains(i);
+
+                if (!areNeighbors)
+                    continue;
+
+                int otherIndex = assignedIndices[i];
+
+                bool sameCategory = Equals(
+                    originalData[candidateIndex].category,
+                    originalData[otherIndex].category
+                );
+
+                if (sameCategory &&
+                    (!allowSameCategoryNeighbors[candidateIndex] ||
+                     !allowSameCategoryNeighbors[otherIndex]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Recursively construct a valid arrangement.
+        bool TryFillPosition(int position)
+        {
+            if (position == count)
+                return true;
+
+            // Randomize candidate selection order.
+            int[] candidates = remainingIndices.ToArray();
+            ShuffleIndices(candidates);
+
+            foreach (int candidateIndex in candidates)
+            {
+                if (!IsValidPlacement(candidateIndex, position))
+                    continue;
+
+                int remainingIndex = remainingIndices.IndexOf(candidateIndex);
+
+                // Place candidate.
+                remainingIndices.RemoveAt(remainingIndex);
+
+                assignedIndices[position] = candidateIndex;
+                shuffledData[position] = originalData[candidateIndex];
+
+                // Continue with the next position.
+                if (TryFillPosition(position + 1))
+                    return true;
+
+                // Backtrack if this arrangement leads to a dead end.
+                remainingIndices.Insert(remainingIndex, candidateIndex);
+                assignedIndices[position] = -1;
+            }
+
+            return false;
+        }
+
+        // Attempt to generate a valid arrangement.
+        if (!TryFillPosition(0))
+            return false;
+
+        // Only modify the original list after finding a valid arrangement.
+        puzzleData.Clear();
+        puzzleData.AddRange(shuffledData);
+
+        return true;
+    }
+
+    private static void ShuffleIndices(int[] indices)
+    {
+        for (int i = indices.Length - 1; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+
+            (indices[i], indices[j]) = (indices[j], indices[i]);
+        }
     }
 }
 
