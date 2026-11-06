@@ -2,33 +2,54 @@ using System.Collections.Generic;
 
 public class HexGridData
 {
-    public List<HexData> HexDataList;
+    private List<HexData> _HexDataList;
+    private int _currentlySelectedHex = -1;
 
     public List<HexData> GenerateHexData(List<MoviePuzzleData> puzzleData)
     {
-        HexDataList = new List<HexData>(puzzleData.Count);
+        _HexDataList = new List<HexData>(puzzleData.Count);
 
         for (int i = 0; i < puzzleData.Count; i++)
         {
             var cell = puzzleData[i];
             var hexData = new HexData(cell.category, cell.conditionId, cell.displayName, i);
-            HexDataList.Add(hexData);
+            _HexDataList.Add(hexData);
         }
 
         EstablishNeighbors();
-        return HexDataList;
+        return _HexDataList;
     }
 
     private void EstablishNeighbors()
     {
-        for (int i = 0; i < HexDataList.Count; i++)
+        for (int i = 0; i < _HexDataList.Count; i++)
         {
             List<int> neighborIndices = HexUtilities.FindNeighbors(i);
 
-            HexDataList[i].NeighborHexes = new HexData[neighborIndices.Count];
+            _HexDataList[i].NeighborHexes = new HexData[neighborIndices.Count];
             for (int j = 0; j < neighborIndices.Count; j++)
-                HexDataList[i].NeighborHexes[j] = HexDataList[neighborIndices[j]];
+                _HexDataList[i].NeighborHexes[j] = _HexDataList[neighborIndices[j]];
         }
+    }
+
+    public List<int> SelectHex(int index)
+    {
+        if (_HexDataList[index].hexOwner != HexOwner.Neutral)
+            return null;
+
+        List<int> changedHexes = new();
+
+        if (_currentlySelectedHex != -1)
+        {
+            _HexDataList[_currentlySelectedHex].isSelected = false;
+            changedHexes.Add(_currentlySelectedHex);
+        }
+
+        _currentlySelectedHex = index;
+        _HexDataList[_currentlySelectedHex].isSelected = true;
+        changedHexes.Add(_currentlySelectedHex);
+
+        return changedHexes;
     }
 }
 
@@ -38,6 +59,7 @@ public class HexData
     public int conditionId;
     public string displayName;
     public int hexIndex;
+    public bool isSelected;
     public HexOwner hexOwner;
     public HexData[] NeighborHexes;
 
@@ -47,6 +69,7 @@ public class HexData
         conditionId = _conditionId;
         displayName = _displayName;
         hexIndex = _hexIndex;
+        isSelected = false;
         hexOwner = HexOwner.Neutral;
         NeighborHexes = null;
     }

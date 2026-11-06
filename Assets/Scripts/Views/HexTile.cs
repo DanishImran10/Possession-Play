@@ -6,12 +6,23 @@ public class HexTile : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI _displayText;
     [SerializeField] private TextMeshProUGUI _subHeadingText;
+    [SerializeField] private Outline _hexOutline;
 
-    public void Initialize(MovieCategory category, string displayName)
+    private HexData _hexData;
+    private HexTileViewConfigs _tileConfigs;
+
+    public void Bind(HexData hexData, HexTileViewConfigs hexTileViewConfigs)
     {
-        _displayText.text = displayName;
+        _hexData = hexData;
+        _tileConfigs = hexTileViewConfigs;
+        Refresh();
+    }
 
-        switch (category)
+    public void Refresh(Turn currentPlayer=default)
+    {
+        _displayText.text = _hexData.displayName;
+
+        switch (_hexData.category)
         {
             default:
             case MovieCategory.Actor:
@@ -27,5 +38,8 @@ public class HexTile : MonoBehaviour
                 _subHeadingText.text = "Released In";
                 break;
         }
+
+        _hexOutline.OutlineColor = _tileConfigs.GetPlayerColors(currentPlayer).playerTileOutlineColor;
+        _hexOutline.enabled = _hexData.isSelected;
     }
 }

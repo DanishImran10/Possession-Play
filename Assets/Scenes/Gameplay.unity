@@ -180,8 +180,8 @@ Camera:
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 60
-  orthographic: 0
-  orthographic size: 5
+  orthographic: 1
+  orthographic size: 8.5
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -564,6 +564,7 @@ MonoBehaviour:
   _movieDataConfigs: {fileID: 11400000, guid: 1f4f63866c278974ab0d4bf06444364f, type: 2}
   _moviePuzzleConfigs: {fileID: 11400000, guid: da5833e982a23994fbc77431110bd0af, type: 2}
   _hexGridConfigs: {fileID: 11400000, guid: 16a99e2ee4c2f404db64eaf83889d648, type: 2}
+  _hexTileViewConfigs: {fileID: 11400000, guid: 0d8391854fecf354eae9e3e6c26fe4b3, type: 2}
   _gridController: {fileID: 1201989689}
   _inputController: {fileID: 856549380}
   _camera: {fileID: 330585545}

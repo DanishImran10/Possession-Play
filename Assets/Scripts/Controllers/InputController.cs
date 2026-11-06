@@ -3,12 +3,12 @@ using UnityEngine;
 public class InputController : MonoBehaviour
 {
     private Camera _camera;
-    private GridController _gridController;
+    private GameController _gameController;
 
-    public void Initialize(Camera camera, GridController gridController)
+    public void Initialize(Camera camera, GameController gameController)
     {
         _camera = camera;
-        _gridController = gridController;
+        _gameController = gameController;
     }
 
     public void Update()
@@ -35,14 +35,14 @@ public class InputController : MonoBehaviour
         Ray ray = _camera.ScreenPointToRay(screenPosition);
 
         // The grid lies on the XZ plane at this Y coordinate.
-        Plane gridPlane = new Plane(Vector3.up, _gridController.transform.position);
+        Plane gridPlane = new Plane(Vector3.up, _gameController.transform.position);
 
         if (gridPlane.Raycast(ray, out float distance))
         {
             Vector3 worldPosition = ray.GetPoint(distance);
-            Vector3 localPosition = _gridController.transform.InverseTransformPoint(worldPosition);
+            Vector3 localPosition = _gameController.transform.InverseTransformPoint(worldPosition);
 
-            _gridController.TrySelectingTile(localPosition);
+            _gameController.InputClickReceived(localPosition);
         }
     }
 }

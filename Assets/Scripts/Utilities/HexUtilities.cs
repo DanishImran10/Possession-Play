@@ -65,13 +65,12 @@ public static class HexUtilities
         return GetIndex(rowIndex, columnIndex);
     }
 
-    private static int GetHexesInRow(int index)
+    private static int GetHexesInRow(int rowIndex)
     {
-        (int row, int col) = GetCoordinates(index);
-        return row % 2 == 0 ? _hexGridConfigs.evenRowQuantity : _hexGridConfigs.oddRowQuantity;
+        return rowIndex % 2 == 0 ? _hexGridConfigs.evenRowQuantity : _hexGridConfigs.oddRowQuantity;
     }
 
-    private static int GetHexesInColumn(int index)      //index is being received for symmetry purposes; its irrelevant for the calculation
+    private static int GetHexesInColumn(int columnIndex)      //index is being received for symmetry purposes; its irrelevant for the calculation
     {
         int gridSize = _puzzleConfigs.GetGridSize();
         int colHexes = 0;
@@ -98,7 +97,7 @@ public static class HexUtilities
         //Left-Right Neighbors
         if (col > 0)
             neighborIndices.Add(hexIndex - 1);
-        if (col < GetHexesInRow(hexIndex) - 1)
+        if (col < GetHexesInRow(row) - 1)
             neighborIndices.Add(hexIndex + 1);
 
         //Up-Down Neighbors (Varies in Case of Even/Odd Row)
@@ -110,7 +109,7 @@ public static class HexUtilities
                 neighborIndices.Add(hexIndex - _hexGridConfigs.oddRowQuantity);
             }
 
-            if (row < GetHexesInColumn(hexIndex) - 1)
+            if (row < GetHexesInColumn(col) - 1)
             {
                 neighborIndices.Add(hexIndex + _hexGridConfigs.evenRowQuantity);
                 neighborIndices.Add(hexIndex + _hexGridConfigs.oddRowQuantity);
@@ -120,27 +119,27 @@ public static class HexUtilities
         {
             if (row > 0)
             {
-                if (col > 0 && col < GetHexesInRow(hexIndex) - 1)
+                if (col > 0 && col < GetHexesInRow(row) - 1)
                 {
                     neighborIndices.Add(hexIndex - _hexGridConfigs.evenRowQuantity);
                     neighborIndices.Add(hexIndex - _hexGridConfigs.oddRowQuantity);
                 }
                 else if (col == 0)
                     neighborIndices.Add(hexIndex - _hexGridConfigs.evenRowQuantity);
-                else if (col == GetHexesInRow(hexIndex) - 1)
+                else if (col == GetHexesInRow(row) - 1)
                     neighborIndices.Add(hexIndex - _hexGridConfigs.oddRowQuantity);
             }
 
-            if (row < GetHexesInColumn(hexIndex) - 1)
+            if (row < GetHexesInColumn(col) - 1)
             {
-                if (col > 0 && col < GetHexesInRow(hexIndex) - 1)
+                if (col > 0 && col < GetHexesInRow(row) - 1)
                 {
                     neighborIndices.Add(hexIndex + _hexGridConfigs.evenRowQuantity);
                     neighborIndices.Add(hexIndex + _hexGridConfigs.oddRowQuantity);
                 }
                 else if (col == 0)
                     neighborIndices.Add(hexIndex + _hexGridConfigs.oddRowQuantity);
-                else if (col == GetHexesInRow(hexIndex) - 1)
+                else if (col == GetHexesInRow(row) - 1)
                     neighborIndices.Add(hexIndex + _hexGridConfigs.evenRowQuantity);
             }
         }

@@ -8,26 +8,31 @@ public class GridController : MonoBehaviour
     private PuzzleGenerator _puzzleGenerator;
     private HexGridData _gridData;
 
-    public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, HexGridConfigs hexGridConfigs)
+    public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, HexGridConfigs hexGridConfigs, 
+        HexTileViewConfigs hexTileViewConfigs)
     {
         _puzzleGenerator = puzzleGenerator;
 
         HexUtilities.Initialize(hexGridConfigs, moviePuzzleConfigs);
         _gridData = new HexGridData();
-        _hexGridView.Initialize(hexGridConfigs);
+        _hexGridView.Initialize(hexTileViewConfigs);
     }
 
-    public void LoadGame()
+    public void LoadGame(Turn currentPlayer)
     {
         List<MoviePuzzleData> puzzleData = _puzzleGenerator.GeneratePuzzleData();
         List<HexData> hexData = _gridData.GenerateHexData(puzzleData);
         _hexGridView.GenerateHexTiles(hexData);
     }
 
-    public void TrySelectingTile(Vector3 pos)
+    public bool TrySelectingTile(Vector3 pos, Turn currentPlayer)
     {
         int index = HexUtilities.GetHexArrayIndex(pos, out bool isValidInput);
         if (!isValidInput)
-            return;
+            return false;
+
+        List<int> changedHexes = _gridData.SelectHex(index);
+        _hexGridView.SelectHex(changedHexes, currentPlayer);
+        return true;
     }
 }

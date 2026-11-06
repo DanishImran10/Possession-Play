@@ -8,23 +8,26 @@ public class GameController : MonoBehaviour
     [SerializeField] private MovieDataConfigs _movieDataConfigs;
     [SerializeField] private MoviePuzzleConfigs _moviePuzzleConfigs;
     [SerializeField] private HexGridConfigs _hexGridConfigs;
+    [SerializeField] private HexTileViewConfigs _hexTileViewConfigs;
     [SerializeField] private GridController _gridController;
     [SerializeField] private InputController _inputController;
     [SerializeField] private Camera _camera;
     private TMDBClient _tmdbClient;
     private PuzzleGenerator _puzzleGenerator;
+    private Turn _currentPlayer;
 
     private void Awake()
     {
+        _currentPlayer = Turn.Player1;
         _tmdbClient = new TMDBClient(_accessToken);
         _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
-        _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs);
-        _inputController.Initialize(_camera, _gridController);
+        _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
+        _inputController.Initialize(_camera, this);
     }
 
     private async void Start()
     {
-        _gridController.LoadGame();
+        _gridController.LoadGame(_currentPlayer);
 
         //try
         //{
@@ -34,6 +37,20 @@ public class GameController : MonoBehaviour
         //{
         //    Debug.LogException(exception);
         //}
+    }
+
+    public void InputClickReceived(Vector3 position)
+    {
+        if (_gridController.TrySelectingTile(position, _currentPlayer))
+            ChangePlayerTurn();
+    }
+
+    private void ChangePlayerTurn()
+    {
+        if (_currentPlayer == Turn.Player1)
+            _currentPlayer = Turn.Player2;
+        else if (_currentPlayer == Turn.Player2)
+            _currentPlayer = Turn.Player1;
     }
 
     private async Task TestMovieAsync()
@@ -82,4 +99,10 @@ public class GameController : MonoBehaviour
             Debug.Log($"- {genre}");
         }
     }
+}
+
+public enum Turn
+{
+    Player1,
+    Player2,
 }
