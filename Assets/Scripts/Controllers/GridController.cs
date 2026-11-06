@@ -23,4 +23,11 @@ public class GridController : MonoBehaviour
         List<HexData> hexData = _gridData.GenerateHexData(puzzleData);
         _hexGridView.GenerateHexTiles(hexData);
     }
+
+    public void TrySelectingTile(Vector3 pos)
+    {
+        int index = HexUtilities.GetHexArrayIndex(pos, out bool isValidInput);
+        if (!isValidInput)
+            return;
+    }
 }

@@ -18,11 +18,7 @@ public class HexGridView : MonoBehaviour
         {
             HexTile tile = Instantiate(_hexTilePrefab, transform);
             tile.Initialize(HexDataList[i].category, HexDataList[i].displayName);
-
-            (int rowIndex, int columnIndex) = HexUtilities.GetCoordinates(i);
-            float x = rowIndex % 2 == 0 ? columnIndex * _hexGridConfigs.xOffset : columnIndex * _hexGridConfigs.xOffset - (_hexGridConfigs.xOffset / 2);
-            float z = rowIndex * _hexGridConfigs.zOffset;
-            tile.transform.position = new Vector3(x, 0, z);
+            tile.transform.position = HexUtilities.GetHexGridPosition(i);
         }
     }
 }

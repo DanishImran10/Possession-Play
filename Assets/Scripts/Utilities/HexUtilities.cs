@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 public static class HexUtilities
 {
@@ -11,7 +12,7 @@ public static class HexUtilities
         _puzzleConfigs = moviePuzzleConfigs;
     }
 
-    public static (int row, int col) GetCoordinates(int index)
+    private static (int row, int col) GetCoordinates(int index)
     {
         int rowIndex = 0;
         int columnIndex = 0;
@@ -33,13 +34,44 @@ public static class HexUtilities
         return (rowIndex, columnIndex);
     }
 
-    public static int GetHexesInRow(int index)
+    private static int GetIndex(int row, int col)
+    {
+        int index = 0;
+        for (int i = 0; i < row; i++)
+        {
+            if (i % 2 == 0)
+                index += _hexGridConfigs.evenRowQuantity;
+            else
+                index += _hexGridConfigs.oddRowQuantity;
+        }
+        return index += col;
+    }
+
+    public static Vector3 GetHexGridPosition(int index)
+    {
+        (int rowIndex, int columnIndex) = HexUtilities.GetCoordinates(index);
+        float x = rowIndex % 2 == 0 ? columnIndex * _hexGridConfigs.xOffset : columnIndex * _hexGridConfigs.xOffset - (_hexGridConfigs.xOffset / 2);
+        float z = rowIndex * _hexGridConfigs.zOffset;
+        return new Vector3(x, 0, z);
+    }
+
+    public static int GetHexArrayIndex(Vector3 position, out bool isValidPosition)
+    {
+        int rowIndex = Mathf.RoundToInt(position.z / _hexGridConfigs.zOffset);
+        int columnIndex = rowIndex % 2 == 0 ? Mathf.RoundToInt(position.x / _hexGridConfigs.xOffset) : 
+            Mathf.RoundToInt((position.x + _hexGridConfigs.xOffset / 2) / _hexGridConfigs.xOffset);
+
+        isValidPosition = !(rowIndex < 0 || rowIndex > GetHexesInColumn(columnIndex) - 1 || columnIndex < 0 || columnIndex > GetHexesInRow(rowIndex) - 1);
+        return GetIndex(rowIndex, columnIndex);
+    }
+
+    private static int GetHexesInRow(int index)
     {
         (int row, int col) = GetCoordinates(index);
         return row % 2 == 0 ? _hexGridConfigs.evenRowQuantity : _hexGridConfigs.oddRowQuantity;
     }
 
-    public static int GetHexesInColumn(int index)
+    private static int GetHexesInColumn(int index)      //index is being received for symmetry purposes; its irrelevant for the calculation
     {
         int gridSize = _puzzleConfigs.GetGridSize();
         int colHexes = 0;
