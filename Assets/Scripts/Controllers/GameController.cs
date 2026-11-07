@@ -11,6 +11,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private HexTileViewConfigs _hexTileViewConfigs;
     [SerializeField] private GridController _gridController;
     [SerializeField] private InputController _inputController;
+    [SerializeField] private SearchController _searchController;
     [SerializeField] private Camera _camera;
     private TMDBClient _tmdbClient;
     private PuzzleGenerator _puzzleGenerator;
@@ -23,6 +24,7 @@ public class GameController : MonoBehaviour
         _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
         _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
         _inputController.Initialize(_camera, this);
+        _searchController.Initialize(_tmdbClient);
     }
 
     private async void Start()
