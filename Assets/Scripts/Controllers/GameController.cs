@@ -69,7 +69,6 @@ public class GameController : MonoBehaviour
         foreach (MovieSearchResult result in results)
         {
             Debug.Log(
-                $"Search result: {result.title} ({result.release_date}) " +
                 $"ID: {result.id}"
             );
         }

@@ -6,7 +6,8 @@ using UnityEngine.Networking;
 
 public class TMDBClient
 {
-    private const string BaseUrl = "https://api.themoviedb.org/3";
+    private const string MovieBaseUrl = "https://api.themoviedb.org/3";
+    private const string ImageBaseUrl = "https://image.tmdb.org/t/p/";
 
     private string _accessToken;
 
@@ -25,7 +26,7 @@ public class TMDBClient
 
         string encodedQuery = UnityWebRequest.EscapeURL(query);
 
-        string url = $"{BaseUrl}/search/movie?query={encodedQuery}&language=en-US";
+        string url = $"{MovieBaseUrl}/search/movie?query={encodedQuery}&language=en-US";
 
         MovieSearchResponse response = await GetJsonAsync<MovieSearchResponse>(url);
 
@@ -34,7 +35,7 @@ public class TMDBClient
 
     public async Task<MovieData> GetMovieAsync(int movieId)
     {
-        string url = $"{BaseUrl}/movie/{movieId}" + "?append_to_response=credits,keywords" + "&language=en-US";
+        string url = $"{MovieBaseUrl}/movie/{movieId}" + "?append_to_response=credits,keywords" + "&language=en-US";
 
         TMDBMovieDetailsResponse response = await GetJsonAsync<TMDBMovieDetailsResponse>(url);
 
@@ -149,5 +150,47 @@ public class TMDBClient
             directors.ToArray(),
             genres.ToArray()
         );
+    }
+
+    public async Task<Sprite> LoadMoviePosterAsync(string posterPath)
+    {
+        if (string.IsNullOrEmpty(posterPath))
+            return null;
+
+        string imageUrl = $"{ImageBaseUrl}w342{posterPath}";
+
+        using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(imageUrl))
+        {
+            var operation = request.SendWebRequest();
+
+            var completionSource =
+                new TaskCompletionSource<bool>();
+
+            operation.completed += _ =>
+                completionSource.TrySetResult(true);
+
+            if (operation.isDone)
+                completionSource.TrySetResult(true);
+
+            await completionSource.Task;
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogWarning(
+                    $"Failed to load poster: {request.error}"
+                );
+
+                return null;
+            }
+
+            Texture2D texture =
+                DownloadHandlerTexture.GetContent(request);
+
+            return Sprite.Create(
+                texture,
+                new Rect(0, 0, texture.width, texture.height),
+                new Vector2(0.5f, 0.5f)
+            );
+        }
     }
 }

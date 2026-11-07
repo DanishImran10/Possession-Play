@@ -14,7 +14,7 @@ public class MovieSearchResult
 {
     public int id;
     public string title;
-    public string release_date;
+    public string poster_path;
 }
 
 [Serializable]

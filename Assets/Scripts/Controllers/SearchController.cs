@@ -31,7 +31,7 @@ public class SearchController : MonoBehaviour
         for (int i = 0; i < _totalMovieTilesCount; i++)
         {
             MovieTile tile = Instantiate(_movieTilePrefab, _movieTilesParent);
-            tile.Bind(this);
+            tile.Bind(this, _tMDBClient);
             SetActiveMovieTile(tile, false);
             _movieTilesArray[i] = tile;
         }
@@ -81,7 +81,7 @@ public class SearchController : MonoBehaviour
         for (int i = 0; i < displayResultCount; i++)
         {
             var movieSearchResult = searchResult[i];
-            _movieTilesArray[i].Refresh(movieSearchResult.id, movieSearchResult.title);
+            _movieTilesArray[i].Refresh(movieSearchResult.id, movieSearchResult.title, movieSearchResult.poster_path);
             SetActiveMovieTile(_movieTilesArray[i], true);
         }
     }
