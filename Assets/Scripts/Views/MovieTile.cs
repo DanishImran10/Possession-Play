@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,13 +11,14 @@ public class MovieTile : MonoBehaviour
 
     private int _movieId;
     private SearchController _searchController;
-    private TMDBClient _tMDBClient;
+    private PosterCache _posterCache;
+    private PosterCache.PosterLease _posterLease;
     private int _currentRequestVersion;
 
-    public void Bind(SearchController searchController, TMDBClient tMDBClient)
+    public void Bind(SearchController searchController, PosterCache posterCache)
     {
         _searchController = searchController;
-        _tMDBClient = tMDBClient;
+        _posterCache = posterCache;
 
         _button.onClick.AddListener(MovieTileClicked);
     }
@@ -26,6 +28,10 @@ public class MovieTile : MonoBehaviour
         _movieId = movieId;
         _movieName.text = movieName;
 
+        // Stop using the previous poster.
+        _posterLease?.Dispose();
+        _posterLease = null;
+
         LoadMoviePoster(posterUrl);
     }
 
@@ -34,21 +40,52 @@ public class MovieTile : MonoBehaviour
         _moviePoster.sprite = null;
         int requestVersion = ++_currentRequestVersion;
 
-        Sprite poster = await _tMDBClient.LoadMoviePosterAsync(posterUrl);
-
-        if (requestVersion != _currentRequestVersion)
-        {
-            if (poster != null)
-                Destroy(poster);
+        if (string.IsNullOrWhiteSpace(posterUrl))
             return;
-        }
 
-        if (poster != null)
-            _moviePoster.sprite = poster;
+        PosterCache.PosterLease lease = null;
+
+        try
+        {
+            lease = await _posterCache.AcquirePosterAsync(posterUrl);
+
+            if (this == null || requestVersion != _currentRequestVersion)
+            {
+                lease?.Dispose();
+                return;
+            }
+
+            if (lease == null)
+                return;
+
+            _posterLease = lease;
+            _moviePoster.sprite = lease.Sprite;
+        }
+        catch (Exception exception)
+        {
+            lease?.Dispose();
+
+            if (this == null || requestVersion != _currentRequestVersion)
+                return;
+
+            Debug.LogWarning(
+                $"Failed to load movie poster: {exception.Message}"
+            );
+        }
     }
 
     private void MovieTileClicked()
     {
         _searchController.MovieClicked(_movieId);
+    }
+
+    private void OnDestroy()
+    {
+        _currentRequestVersion++;
+
+        _posterLease?.Dispose();
+        _posterLease = null;
+
+        _button.onClick.RemoveListener(MovieTileClicked);
     }
 }

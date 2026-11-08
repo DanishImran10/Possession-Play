@@ -10,12 +10,10 @@ public class TMDBClient
     private const string ImageBaseUrl = "https://image.tmdb.org/t/p/";
 
     private string _accessToken;
-    private MovieSearchConfigs _searchConfigs;
 
-    public TMDBClient(string accessToken, MovieSearchConfigs searchConfigs)
+    public TMDBClient(string accessToken)
     {
         _accessToken = accessToken;
-        _searchConfigs = searchConfigs;
     }
 
     public async Task<MovieSearchResult[]> SearchMoviesAsync(string query)
@@ -154,12 +152,12 @@ public class TMDBClient
         );
     }
 
-    public async Task<Sprite> LoadMoviePosterAsync(string posterPath)
+    public async Task<Texture2D> LoadMoviePosterAsync(string posterPath, string sizeFormat)
     {
         if (string.IsNullOrEmpty(posterPath))
             return null;
 
-        string imageUrl = $"{ImageBaseUrl}{_searchConfigs.moviePosterSizeFormat}{posterPath}";
+        string imageUrl = $"{ImageBaseUrl}{sizeFormat}{posterPath}";
 
         using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(imageUrl))
         {
@@ -188,11 +186,7 @@ public class TMDBClient
             Texture2D texture =
                 DownloadHandlerTexture.GetContent(request);
 
-            return Sprite.Create(
-                texture,
-                new Rect(0, 0, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f)
-            );
+            return texture;
         }
     }
 }

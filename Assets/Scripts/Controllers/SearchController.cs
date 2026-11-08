@@ -10,16 +10,18 @@ public class SearchController : MonoBehaviour
     [SerializeField] private Transform _movieTilesParent;
 
     private TMDBClient _tMDBClient;
+    private PosterCache _posterCache;
     private MovieSearchConfigs _searchConfigs;
     private MovieTile[] _movieTilesArray;
     private Coroutine _debouncingRoutine;
     private int _searchVersion;             //To always ensure showing up-to-date search results
 
-    public void Initialize(TMDBClient tMDBClient, MovieSearchConfigs searchConfigs)
+    public void Initialize(TMDBClient tMDBClient, PosterCache posterCache, MovieSearchConfigs searchConfigs)
     {
         _searchField.onValueChanged.AddListener(OnValueChanged);
 
         _tMDBClient = tMDBClient;
+        _posterCache = posterCache;
         _searchConfigs = searchConfigs;
 
         GenerateMovieTiles();
@@ -31,7 +33,7 @@ public class SearchController : MonoBehaviour
         for (int i = 0; i < _movieTilesArray.Length; i++)
         {
             MovieTile tile = Instantiate(_movieTilePrefab, _movieTilesParent);
-            tile.Bind(this, _tMDBClient);
+            tile.Bind(this, _posterCache);
             SetActiveMovieTile(tile, false);
             _movieTilesArray[i] = tile;
         }

@@ -5,6 +5,7 @@ using UnityEngine;
 public class GameController : MonoBehaviour
 {
     [SerializeField] private string _accessToken;
+    [SerializeField] private Camera _camera;
     [SerializeField] private MovieDataConfigs _movieDataConfigs;
     [SerializeField] private MoviePuzzleConfigs _moviePuzzleConfigs;
     [SerializeField] private HexGridConfigs _hexGridConfigs;
@@ -13,7 +14,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private GridController _gridController;
     [SerializeField] private InputController _inputController;
     [SerializeField] private SearchController _searchController;
-    [SerializeField] private Camera _camera;
+    [SerializeField] private PosterCache _posterCache;
     private TMDBClient _tmdbClient;
     private PuzzleGenerator _puzzleGenerator;
     private Turn _currentPlayer;
@@ -21,11 +22,12 @@ public class GameController : MonoBehaviour
     private void Awake()
     {
         _currentPlayer = Turn.Player1;
-        _tmdbClient = new TMDBClient(_accessToken, _movieSearchConfigs);
+        _tmdbClient = new TMDBClient(_accessToken);
         _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
         _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
         _inputController.Initialize(_camera, this);
-        _searchController.Initialize(_tmdbClient, _movieSearchConfigs);
+        _searchController.Initialize(_tmdbClient, _posterCache, _movieSearchConfigs);
+        _posterCache.Initialize(_tmdbClient, _movieSearchConfigs);
     }
 
     private async void Start()
