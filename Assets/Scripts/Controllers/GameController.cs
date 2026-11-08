@@ -9,6 +9,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private MoviePuzzleConfigs _moviePuzzleConfigs;
     [SerializeField] private HexGridConfigs _hexGridConfigs;
     [SerializeField] private HexTileViewConfigs _hexTileViewConfigs;
+    [SerializeField] private MovieSearchConfigs _movieSearchConfigs;
     [SerializeField] private GridController _gridController;
     [SerializeField] private InputController _inputController;
     [SerializeField] private SearchController _searchController;
@@ -20,11 +21,11 @@ public class GameController : MonoBehaviour
     private void Awake()
     {
         _currentPlayer = Turn.Player1;
-        _tmdbClient = new TMDBClient(_accessToken);
+        _tmdbClient = new TMDBClient(_accessToken, _movieSearchConfigs);
         _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
         _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
         _inputController.Initialize(_camera, this);
-        _searchController.Initialize(_tmdbClient);
+        _searchController.Initialize(_tmdbClient, _movieSearchConfigs);
     }
 
     private async void Start()

@@ -10,10 +10,12 @@ public class TMDBClient
     private const string ImageBaseUrl = "https://image.tmdb.org/t/p/";
 
     private string _accessToken;
+    private MovieSearchConfigs _searchConfigs;
 
-    public TMDBClient(string accessToken)
+    public TMDBClient(string accessToken, MovieSearchConfigs searchConfigs)
     {
         _accessToken = accessToken;
+        _searchConfigs = searchConfigs;
     }
 
     public async Task<MovieSearchResult[]> SearchMoviesAsync(string query)
@@ -157,7 +159,7 @@ public class TMDBClient
         if (string.IsNullOrEmpty(posterPath))
             return null;
 
-        string imageUrl = $"{ImageBaseUrl}w342{posterPath}";
+        string imageUrl = $"{ImageBaseUrl}{_searchConfigs.moviePosterSizeFormat}{posterPath}";
 
         using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(imageUrl))
         {

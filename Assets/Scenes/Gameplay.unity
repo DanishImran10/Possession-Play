@@ -1530,6 +1530,7 @@ MonoBehaviour:
   _moviePuzzleConfigs: {fileID: 11400000, guid: da5833e982a23994fbc77431110bd0af, type: 2}
   _hexGridConfigs: {fileID: 11400000, guid: 16a99e2ee4c2f404db64eaf83889d648, type: 2}
   _hexTileViewConfigs: {fileID: 11400000, guid: 0d8391854fecf354eae9e3e6c26fe4b3, type: 2}
+  _movieSearchConfigs: {fileID: 11400000, guid: 69abb0d42d36f3140ad71b88880dfa89, type: 2}
   _gridController: {fileID: 1201989689}
   _inputController: {fileID: 856549380}
   _searchController: {fileID: 197424223}
