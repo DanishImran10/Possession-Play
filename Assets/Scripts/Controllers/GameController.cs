@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -21,33 +22,78 @@ public class GameController : MonoBehaviour
 
     private void Awake()
     {
-        _currentPlayer = Turn.Player1;
         _tmdbClient = new TMDBClient(_accessToken);
         _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
         _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
         _inputController.Initialize(_camera, this);
-        _searchController.Initialize(_tmdbClient, _posterCache, _movieSearchConfigs);
         _posterCache.Initialize(_tmdbClient, _movieSearchConfigs);
+        _searchController.Initialize(this, _tmdbClient, _posterCache, _movieSearchConfigs);
     }
 
     private async void Start()
     {
+        _currentPlayer = Turn.Player1;
         _gridController.LoadGame(_currentPlayer);
-
-        //try
-        //{
-        //    await TestMovieAsync();
-        //}
-        //catch (Exception exception)
-        //{
-        //    Debug.LogException(exception);
-        //}
     }
 
     public void InputClickReceived(Vector3 position)
     {
         if (_gridController.TrySelectingTile(position, _currentPlayer))
-            ChangePlayerTurn();
+        {
+
+        }
+    }
+
+    public void ValidateMovieSelection(MovieData movieData)
+    {
+        List<int> successfulClaims = new();
+        HexData selectedHex = _gridController.GetSelectedHex();
+        
+        if (CanClaimHex(selectedHex, movieData))
+        {
+            successfulClaims.Add(selectedHex.hexIndex);
+            foreach (var hex in selectedHex.NeighborHexes)
+            {
+                if (CanClaimHex(hex, movieData))
+                    successfulClaims.Add(hex.hexIndex);
+            }
+            _gridController.ClaimHexes(successfulClaims, _currentPlayer);
+        }
+       
+        ChangePlayerTurn();
+    }
+
+    private bool CanClaimHex(HexData hex, MovieData movieData)
+    {
+        switch (hex.category)
+        {
+            default:
+            case MovieCategory.Actor:
+                foreach (var actor in movieData.Cast)
+                {
+                    if (actor.Id == hex.conditionId)
+                        return true;
+                }
+                return false;
+            case MovieCategory.Director:
+                foreach (var director in movieData.Directors)
+                {
+                    if (director.Id == hex.conditionId)
+                        return true;
+                }
+                return false;
+            case MovieCategory.Genre:
+                foreach (var genre in movieData.Genres)
+                {
+                    if (genre.Id == hex.conditionId)
+                        return true;
+                }
+                return false;
+            case MovieCategory.ReleaseDecade:
+                string[] dateSplitString = movieData.ReleaseDate.Split('-');
+                int releaseYear = Int32.Parse(dateSplitString[0]);
+                return releaseYear >= hex.conditionId && releaseYear < hex.conditionId + 10;        //Within the Decade
+        }
     }
 
     private void ChangePlayerTurn()
@@ -56,52 +102,6 @@ public class GameController : MonoBehaviour
             _currentPlayer = Turn.Player2;
         else if (_currentPlayer == Turn.Player2)
             _currentPlayer = Turn.Player1;
-    }
-
-    private async Task TestMovieAsync()
-    {
-        MovieSearchResult[] results =
-            await _tmdbClient.SearchMoviesAsync("Inception");
-
-        if (results.Length == 0)
-        {
-            Debug.Log("No movies found.");
-            return;
-        }
-
-        foreach (MovieSearchResult result in results)
-        {
-            Debug.Log(
-                $"ID: {result.id}"
-            );
-        }
-
-        MovieData movie =
-            await _tmdbClient.GetMovieAsync(results[0].id);
-
-        Debug.Log($"Title: {movie.Title}");
-        Debug.Log($"Release date: {movie.ReleaseDate}");
-
-        Debug.Log("Directors:");
-
-        foreach (MoviePerson director in movie.Directors)
-        {
-            Debug.Log($"- {director.Name}");
-        }
-
-        Debug.Log("Cast:");
-
-        foreach (MoviePerson actor in movie.Cast)
-        {
-            Debug.Log($"- {actor.Name}");
-        }
-
-        Debug.Log("Genres:");
-
-        foreach (string genre in movie.Genres)
-        {
-            Debug.Log($"- {genre}");
-        }
     }
 }
 

@@ -32,6 +32,8 @@ public class HexGridData
         }
     }
 
+    public HexData GetSelectedHex() => _HexDataList[_currentlySelectedHex];
+
     public List<int> SelectHex(int index)
     {
         if (_HexDataList[index].hexOwner != HexOwner.Neutral)
@@ -41,15 +43,34 @@ public class HexGridData
 
         if (_currentlySelectedHex != -1)
         {
-            _HexDataList[_currentlySelectedHex].isSelected = false;
             changedHexes.Add(_currentlySelectedHex);
+            UnselectHex();
         }
 
         _currentlySelectedHex = index;
-        _HexDataList[_currentlySelectedHex].isSelected = true;
+        GetSelectedHex().isSelected = true;
         changedHexes.Add(_currentlySelectedHex);
 
         return changedHexes;
+    }
+
+    private void UnselectHex()
+    {
+        GetSelectedHex().isSelected = false;
+        _currentlySelectedHex = -1;
+    }
+
+    public void ClaimHexes(List<int> hexes, Turn currentPlayer)
+    {
+        foreach (int hexIndex in hexes)
+            SetHexOwner(_HexDataList[hexIndex], currentPlayer);
+
+        UnselectHex();
+    }
+
+    private void SetHexOwner(HexData hexData, Turn currentPlayer)
+    {
+        hexData.hexOwner = currentPlayer == Turn.Player1 ? HexOwner.Player1 : HexOwner.Player2;
     }
 }
 

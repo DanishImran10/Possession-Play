@@ -1,24 +1,30 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class HexTile : MonoBehaviour
 {
+    private static readonly int ColorProperty = Shader.PropertyToID("_BaseColor");
+
     [SerializeField] private TextMeshProUGUI _displayText;
     [SerializeField] private TextMeshProUGUI _subHeadingText;
     [SerializeField] private Outline _hexOutline;
+    [SerializeField] private Renderer _renderer;
 
     private HexData _hexData;
     private HexTileViewConfigs _tileConfigs;
+    private MaterialPropertyBlock _mpb;
 
     public void Bind(HexData hexData, HexTileViewConfigs hexTileViewConfigs)
     {
+        _mpb = new MaterialPropertyBlock();
+        
         _hexData = hexData;
         _tileConfigs = hexTileViewConfigs;
-        Refresh();
+        
+        Render();
     }
 
-    public void Refresh(Turn currentPlayer=default)
+    private void Render()
     {
         _displayText.text = _hexData.displayName;
 
@@ -39,7 +45,23 @@ public class HexTile : MonoBehaviour
                 break;
         }
 
-        _hexOutline.OutlineColor = _tileConfigs.GetPlayerColors(currentPlayer).playerTileOutlineColor;
         _hexOutline.enabled = _hexData.isSelected;
+    }
+
+    public void Refresh(Turn currentPlayer)
+    {
+        Render();
+
+        if (_hexData.hexOwner != HexOwner.Neutral)
+            SetTileColor(_tileConfigs.GetPlayerColors(currentPlayer).playerTileColor);
+        if (_hexData.isSelected)
+            _hexOutline.OutlineColor = _tileConfigs.GetPlayerColors(currentPlayer).playerTileOutlineColor;
+    }
+
+    private void SetTileColor(Color color)
+    {
+        _renderer.GetPropertyBlock(_mpb);
+        _mpb.SetColor(ColorProperty, color);
+        _renderer.SetPropertyBlock(_mpb);
     }
 }

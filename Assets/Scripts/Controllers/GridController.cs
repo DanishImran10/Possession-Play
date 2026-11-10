@@ -32,7 +32,15 @@ public class GridController : MonoBehaviour
             return false;
 
         List<int> changedHexes = _gridData.SelectHex(index);
-        _hexGridView.SelectHex(changedHexes, currentPlayer);
+        _hexGridView.RefreshGridView(changedHexes, currentPlayer);
         return true;
+    }
+
+    public HexData GetSelectedHex() => _gridData.GetSelectedHex();
+
+    public void ClaimHexes(List<int> hexes, Turn currentPlayer)
+    {
+        _gridData.ClaimHexes(hexes, currentPlayer);
+        _hexGridView.RefreshGridView(hexes, currentPlayer);
     }
 }

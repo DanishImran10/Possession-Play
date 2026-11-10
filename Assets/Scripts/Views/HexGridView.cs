@@ -24,7 +24,7 @@ public class HexGridView : MonoBehaviour
         }
     }
 
-    public void SelectHex(List<int> hexes, Turn currentPlayer)
+    public void RefreshGridView(List<int> hexes, Turn currentPlayer)
     {
         if (hexes != null)
         {

@@ -102,16 +102,16 @@ public class TMDBClient
             throw new ArgumentNullException(nameof(response));
         }
 
-        var cast = new List<MoviePerson>();
-        var directors = new List<MoviePerson>();
-        var genres = new List<string>();
+        var cast = new List<MovieEntryDetail>();
+        var directors = new List<MovieEntryDetail>();
+        var genres = new List<MovieEntryDetail>();
         var keywords = new List<string>();
 
         if (response.credits?.cast != null)
         {
             foreach (TMDBCastMember member in response.credits.cast)
             {
-                cast.Add(new MoviePerson(
+                cast.Add(new MovieEntryDetail(
                     member.id,
                     member.name
                 ));
@@ -127,7 +127,7 @@ public class TMDBClient
                     continue;
                 }
 
-                directors.Add(new MoviePerson(
+                directors.Add(new MovieEntryDetail(
                     member.id,
                     member.name
                 ));
@@ -138,7 +138,10 @@ public class TMDBClient
         {
             foreach (TMDBGenre genre in response.genres)
             {
-                genres.Add(genre.name);
+                genres.Add(new MovieEntryDetail(
+                    genre.id,
+                    genre.name
+                ));
             }
         }
 

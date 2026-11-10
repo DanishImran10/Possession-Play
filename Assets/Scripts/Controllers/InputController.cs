@@ -1,9 +1,14 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class InputController : MonoBehaviour
 {
+    [SerializeField] private LayerMask _ignoreUIWIthlayerMask;
+
     private Camera _camera;
     private GameController _gameController;
+    private readonly List<RaycastResult> _raycastResults = new();
 
     public void Initialize(Camera camera, GameController gameController)
     {
@@ -19,19 +24,23 @@ public class InputController : MonoBehaviour
     public void Tick()
     {
         if (Input.GetMouseButtonDown(0))
-        {
             HandlePointer(Input.mousePosition);
-        }
 
         // Touch support
-        if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began)
+        if (Input.touchCount > 0)
         {
-            HandlePointer(Input.GetTouch(0).position);
+            Touch touch = Input.GetTouch(0);
+            if (touch.phase == TouchPhase.Began)
+                HandlePointer(touch.position);
         }
     }
 
     private void HandlePointer(Vector2 screenPosition)
     {
+        // Ignore input if pointer is over UI.
+        if (IsPointerOverBlockingUI(screenPosition))
+            return;
+
         Ray ray = _camera.ScreenPointToRay(screenPosition);
 
         // The grid lies on the XZ plane at this Y coordinate.
@@ -44,5 +53,29 @@ public class InputController : MonoBehaviour
 
             _gameController.InputClickReceived(localPosition);
         }
+    }
+
+    private bool IsPointerOverBlockingUI(Vector2 screenPosition)
+    {
+        PointerEventData pointerData =
+            new PointerEventData(EventSystem.current)
+            {
+                position = screenPosition
+            };
+
+        _raycastResults.Clear();
+
+        EventSystem.current.RaycastAll(pointerData, _raycastResults);
+
+        foreach (RaycastResult result in _raycastResults)
+        {
+            // Ignore world-space canvases belonging to grid objects.
+            if ((_ignoreUIWIthlayerMask.value & (1 << result.gameObject.layer)) != 0)
+                continue;
+
+            return true;
+        }
+
+        return false;
     }
 }

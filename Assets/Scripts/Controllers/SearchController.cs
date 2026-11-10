@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ public class SearchController : MonoBehaviour
     [SerializeField] private MovieTile _movieTilePrefab;
     [SerializeField] private Transform _movieTilesParent;
 
+    private GameController _gameController;
     private TMDBClient _tMDBClient;
     private PosterCache _posterCache;
     private MovieSearchConfigs _searchConfigs;
@@ -16,10 +18,11 @@ public class SearchController : MonoBehaviour
     private Coroutine _debouncingRoutine;
     private int _searchVersion;             //To always ensure showing up-to-date search results
 
-    public void Initialize(TMDBClient tMDBClient, PosterCache posterCache, MovieSearchConfigs searchConfigs)
+    public void Initialize(GameController gameController, TMDBClient tMDBClient, PosterCache posterCache, MovieSearchConfigs searchConfigs)
     {
         _searchField.onValueChanged.AddListener(OnValueChanged);
 
+        _gameController = gameController;
         _tMDBClient = tMDBClient;
         _posterCache = posterCache;
         _searchConfigs = searchConfigs;
@@ -88,15 +91,16 @@ public class SearchController : MonoBehaviour
         }
     }
 
-    public void MovieClicked(int movieId)
+    public async void MovieClicked(int movieId)
     {
-        FetchMovie(movieId);
+        MovieData data = await FetchMovie(movieId);
+        _gameController.ValidateMovieSelection(data);
     }
 
-    private async void FetchMovie(int movieId)
+    private async Task<MovieData> FetchMovie(int movieId)
     {
         MovieData movieData = await _tMDBClient.GetMovieAsync(movieId);
-        Debug.Log($"{movieData.Title}");
+        return movieData;
     }
 
     private void DeactivateAllMovieTiles()

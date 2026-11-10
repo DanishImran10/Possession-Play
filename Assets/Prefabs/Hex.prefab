@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 7844337342254492410}
   - component: {fileID: 9200998718079637801}
   - component: {fileID: 4672777050854114787}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Subheading (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -241,6 +241,7 @@ MonoBehaviour:
   _displayText: {fileID: 3645614759334255555}
   _subHeadingText: {fileID: 4672777050854114787}
   _hexOutline: {fileID: 6727340844668617358}
+  _renderer: {fileID: 7125421298759937634}
 --- !u!114 &6727340844668617358
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270,7 +271,7 @@ GameObject:
   - component: {fileID: 4810869009500802896}
   - component: {fileID: 1842406305270378943}
   - component: {fileID: 3645614759334255555}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -408,7 +409,7 @@ GameObject:
   - component: {fileID: 6713128423264490371}
   - component: {fileID: 5911688023400311614}
   - component: {fileID: 187831468321249890}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Canvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -1,9 +1,9 @@
-public sealed class MoviePerson
+public sealed class MovieEntryDetail
 {
     public int Id { get; }
     public string Name { get; }
 
-    public MoviePerson(int id, string name)
+    public MovieEntryDetail(int id, string name)
     {
         Id = id;
         Name = name;
@@ -15,17 +15,17 @@ public sealed class MovieData
     public int Id { get; }
     public string Title { get; }
     public string ReleaseDate { get; }
-    public MoviePerson[] Cast { get; }
-    public MoviePerson[] Directors { get; }
-    public string[] Genres { get; }
+    public MovieEntryDetail[] Cast { get; }
+    public MovieEntryDetail[] Directors { get; }
+    public MovieEntryDetail[] Genres { get; }
 
     public MovieData(
         int id,
         string title,
         string releaseDate,
-        MoviePerson[] cast,
-        MoviePerson[] directors,
-        string[] genres)
+        MovieEntryDetail[] cast,
+        MovieEntryDetail[] directors,
+        MovieEntryDetail[] genres)
     {
         Id = id;
         Title = title;
