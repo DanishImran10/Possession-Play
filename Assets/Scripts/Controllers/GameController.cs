@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine;
 
 public class GameController : MonoBehaviour
@@ -16,6 +15,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private InputController _inputController;
     [SerializeField] private SearchController _searchController;
     [SerializeField] private PosterCache _posterCache;
+    [SerializeField] private UIController _uIController;
     private TMDBClient _tmdbClient;
     private PuzzleGenerator _puzzleGenerator;
     private Turn _currentPlayer;
@@ -28,6 +28,7 @@ public class GameController : MonoBehaviour
         _inputController.Initialize(_camera, this);
         _posterCache.Initialize(_tmdbClient, _movieSearchConfigs);
         _searchController.Initialize(this, _tmdbClient, _posterCache, _movieSearchConfigs);
+        _uIController.Initialize();
     }
 
     private async void Start()
@@ -40,15 +41,20 @@ public class GameController : MonoBehaviour
     {
         if (_gridController.TrySelectingTile(position, _currentPlayer))
         {
-
+            _uIController.SetActiveSearchPanel(true);
         }
+        else
+            _uIController.SetActiveSearchPanel(false);
     }
 
     public void ValidateMovieSelection(MovieData movieData)
     {
+        _uIController.SetActiveSearchPanel(false);
+        _searchController.CleanupSearch();
+
         List<int> successfulClaims = new();
         HexData selectedHex = _gridController.GetSelectedHex();
-        
+
         if (CanClaimHex(selectedHex, movieData))
         {
             successfulClaims.Add(selectedHex.hexIndex);
@@ -59,7 +65,8 @@ public class GameController : MonoBehaviour
             }
             _gridController.ClaimHexes(successfulClaims, _currentPlayer);
         }
-       
+
+        _gridController.UnselectCurrentHex(_currentPlayer);
         ChangePlayerTurn();
     }
 

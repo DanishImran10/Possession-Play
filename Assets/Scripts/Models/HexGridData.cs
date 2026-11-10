@@ -34,38 +34,51 @@ public class HexGridData
 
     public HexData GetSelectedHex() => _HexDataList[_currentlySelectedHex];
 
-    public List<int> SelectHex(int index)
+    public bool TrySelectHex(int index, out List<int> changedHexes)
     {
         if (_HexDataList[index].hexOwner != HexOwner.Neutral)
-            return null;
-
-        List<int> changedHexes = new();
-
-        if (_currentlySelectedHex != -1)
         {
-            changedHexes.Add(_currentlySelectedHex);
-            UnselectHex();
+            changedHexes = null;
+            return false;
         }
+
+        changedHexes = new();
+
+        int unselectedHexIndex = UnselectHex();
+        if (unselectedHexIndex != -1)
+            changedHexes.Add(unselectedHexIndex);
 
         _currentlySelectedHex = index;
         GetSelectedHex().isSelected = true;
         changedHexes.Add(_currentlySelectedHex);
-
-        return changedHexes;
+        return true; ;
     }
 
-    private void UnselectHex()
+    private int UnselectHex()
     {
-        GetSelectedHex().isSelected = false;
-        _currentlySelectedHex = -1;
+        int hexIndex = -1;
+        if (_currentlySelectedHex != -1)
+        {
+            hexIndex = _currentlySelectedHex;
+            GetSelectedHex().isSelected = false;
+            _currentlySelectedHex = -1;
+        }
+        return hexIndex;
+    }
+
+    public List<int> UnselectCurrentHex()
+    {
+        List<int> hexes = new();
+        int unselectHexIndex = UnselectHex();
+        if (unselectHexIndex != -1)
+            hexes.Add(unselectHexIndex);
+        return hexes;
     }
 
     public void ClaimHexes(List<int> hexes, Turn currentPlayer)
     {
         foreach (int hexIndex in hexes)
             SetHexOwner(_HexDataList[hexIndex], currentPlayer);
-
-        UnselectHex();
     }
 
     private void SetHexOwner(HexData hexData, Turn currentPlayer)

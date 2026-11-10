@@ -31,7 +31,10 @@ public class GridController : MonoBehaviour
         if (!isValidInput)
             return false;
 
-        List<int> changedHexes = _gridData.SelectHex(index);
+        bool canSelect = _gridData.TrySelectHex(index, out List<int> changedHexes);
+        if (!canSelect)
+            return false;
+
         _hexGridView.RefreshGridView(changedHexes, currentPlayer);
         return true;
     }
@@ -41,6 +44,12 @@ public class GridController : MonoBehaviour
     public void ClaimHexes(List<int> hexes, Turn currentPlayer)
     {
         _gridData.ClaimHexes(hexes, currentPlayer);
+        _hexGridView.RefreshGridView(hexes, currentPlayer);
+    }
+
+    public void UnselectCurrentHex(Turn currentPlayer)
+    {
+        List<int> hexes = _gridData.UnselectCurrentHex();
         _hexGridView.RefreshGridView(hexes, currentPlayer);
     }
 }

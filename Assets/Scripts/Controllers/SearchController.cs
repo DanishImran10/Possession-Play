@@ -103,6 +103,12 @@ public class SearchController : MonoBehaviour
         return movieData;
     }
 
+    public void CleanupSearch()
+    {
+        DeactivateAllMovieTiles();
+        _searchField.text = "";
+    }
+
     private void DeactivateAllMovieTiles()
     {
         foreach (MovieTile tile in _movieTilesArray)
