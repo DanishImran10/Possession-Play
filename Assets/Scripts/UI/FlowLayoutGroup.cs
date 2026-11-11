@@ -1,13 +1,22 @@
 
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 [AddComponentMenu("Layout/Flow Layout Group")]
 public class FlowLayoutGroup : LayoutGroup
 {
+    [Header("Spacing")]
     [SerializeField] private float _spacingX = 8f;
     [SerializeField] private float _spacingY = 8f;
+
+    [Header("Cell Constraints")]
+    [SerializeField] private float _maxCellWidth = 180f;
+
+    [Header("Text Auto Sizing")]
+    [SerializeField] private float _minFontSize = 10f;
+    [SerializeField] private float _maxFontSize = 24f;
 
     private struct ChildLayout
     {
@@ -99,10 +108,35 @@ public class FlowLayoutGroup : LayoutGroup
 
         foreach (RectTransform child in rectChildren)
         {
-            float width = LayoutUtility.GetPreferredWidth(child);
+            float preferredWidth =
+                LayoutUtility.GetPreferredWidth(child);
+
+            float width = Mathf.Min(
+                preferredWidth,
+                _maxCellWidth,
+                availableWidth
+            );
+
+            // Configure text resizing only when cell exceeds max width.
+            TMP_Text text = child.GetComponentInChildren<TMP_Text>();
+
+            if (text != null)
+            {
+                text.enableAutoSizing = true;
+
+                text.fontSizeMax = _maxFontSize;
+                text.fontSizeMin = _minFontSize;
+
+                // Keep text on a single line.
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+
+                // Shrink first, then truncate if necessary.
+                text.overflowMode = TextOverflowModes.Ellipsis;
+            }
+
+            // Apply constrained width before measuring height.
             float height = LayoutUtility.GetPreferredHeight(child);
 
-            // Move to the next row if this child doesn't fit.
             if (currentX > padding.left &&
                 currentX + width > padding.left + availableWidth)
             {
