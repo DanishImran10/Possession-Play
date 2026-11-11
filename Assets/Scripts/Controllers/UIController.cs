@@ -1,23 +1,18 @@
-using UnityEngine.UI;
 using UnityEngine;
 
 public class UIController : MonoBehaviour
 {
-    [SerializeField] GameObject _searchPanel;
-    [SerializeField] Button _searchPanelCloseButton;
+    [SerializeField] SearchPanel _searchPanel;
 
-    public void Initialize()
+    private GameController _gameController;
+
+    public void Initialize(GameController gameController)
     {
-        _searchPanelCloseButton.onClick.AddListener(HideSearchPanel);
+        _gameController = gameController;
+
+        _searchPanel.Initialize(this);
     }
 
-    public void SetActiveSearchPanel(bool state)
-    {
-        if (state)
-            ShowSearchPanel();
-        else
-            HideSearchPanel();
-    }
-    private void ShowSearchPanel() => _searchPanel.SetActive(true);
-    private void HideSearchPanel() => _searchPanel.SetActive(false);
+    public void SetActiveSearchPanel(bool state) => _searchPanel.gameObject.SetActive(state);
+    public void CloseSearchPanel() => _gameController.CloseSearchPanel();
 }

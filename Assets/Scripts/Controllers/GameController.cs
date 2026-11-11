@@ -28,7 +28,7 @@ public class GameController : MonoBehaviour
         _inputController.Initialize(_camera, this);
         _posterCache.Initialize(_tmdbClient, _movieSearchConfigs);
         _searchController.Initialize(this, _tmdbClient, _posterCache, _movieSearchConfigs);
-        _uIController.Initialize();
+        _uIController.Initialize(this);
     }
 
     private async void Start()
@@ -41,16 +41,15 @@ public class GameController : MonoBehaviour
     {
         if (_gridController.TrySelectingTile(position, _currentPlayer))
         {
-            _uIController.SetActiveSearchPanel(true);
+            ToggleSearchPanel(true);
         }
         else
-            _uIController.SetActiveSearchPanel(false);
+            ToggleSearchPanel(false);
     }
 
     public void ValidateMovieSelection(MovieData movieData)
     {
-        _uIController.SetActiveSearchPanel(false);
-        _searchController.CleanupSearch();
+        ToggleSearchPanel(false);
 
         List<int> successfulClaims = new();
         HexData selectedHex = _gridController.GetSelectedHex();
@@ -109,6 +108,22 @@ public class GameController : MonoBehaviour
             _currentPlayer = Turn.Player2;
         else if (_currentPlayer == Turn.Player2)
             _currentPlayer = Turn.Player1;
+    }
+
+    public void CloseSearchPanel()
+    {
+        _gridController.UnselectCurrentHex(_currentPlayer);
+        ToggleSearchPanel(false);
+    }
+
+    public void ToggleSearchPanel(bool state)
+    {
+        _uIController.SetActiveSearchPanel(state);
+
+        if (!state)
+        {
+            _searchController.CleanupSearch();
+        }
     }
 }
 
