@@ -1750,7 +1750,7 @@ MonoBehaviour:
   m_ChildAlignment: 0
   _spacingX: 8
   _spacingY: 8
-  _maxCellWidth: 200
+  _maxCellWidth: 160
   _minFontSize: 16
   _maxFontSize: 20
 --- !u!1 &1201989688

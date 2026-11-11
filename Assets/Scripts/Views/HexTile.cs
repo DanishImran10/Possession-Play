@@ -46,6 +46,7 @@ public class HexTile : MonoBehaviour
         }
 
         _hexOutline.enabled = _hexData.isSelected;
+        _hexOutline.OutlineColor = Color.white;
     }
 
     public void Refresh(Turn currentPlayer)
