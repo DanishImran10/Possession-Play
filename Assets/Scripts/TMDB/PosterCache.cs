@@ -58,7 +58,7 @@ public class PosterCache : MonoBehaviour
         _tMDBClient = tMDBClient;
         _searchConfigs = searchConfigs;
 
-        MaxMemoryBytes = (long)_searchConfigs.maxMemoryMB * 1024 * 1024;
+        MaxMemoryBytes = (long)_searchConfigs.posterCacheMaxMemoryInMB * 1024 * 1024;
     }
 
     public async Task<PosterLease> AcquirePosterAsync(string posterPath)

@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0b112e20c377e843812262f073675bd, type: 3}
   m_Name: MovieSearchConfigs
   m_EditorClassIdentifier: 
-  showResultsCount: 20
+  showMovieResultsCount: 20
   inputDebounceTime: 0.5
   moviePosterSizeFormat: w342
-  maxMemoryMB: 64
+  posterCacheMaxMemoryInMB: 64
+  showTileOptionsCount: 7

@@ -10,14 +10,14 @@ public class MovieTile : MonoBehaviour
     [SerializeField] private Button _button;
 
     private int _movieId;
-    private SearchController _searchController;
+    private SearchPanel _searchPanel;
     private PosterCache _posterCache;
     private PosterCache.PosterLease _posterLease;
     private int _currentRequestVersion;
 
-    public void Bind(SearchController searchController, PosterCache posterCache)
+    public void Bind(SearchPanel searchPanel, PosterCache posterCache)
     {
-        _searchController = searchController;
+        _searchPanel = searchPanel;
         _posterCache = posterCache;
 
         _button.onClick.AddListener(MovieTileClicked);
@@ -76,7 +76,7 @@ public class MovieTile : MonoBehaviour
 
     private void MovieTileClicked()
     {
-        _searchController.MovieClicked(_movieId);
+        _searchPanel.OnMovieTileClicked(_movieId);
     }
 
     private void OnDestroy()
