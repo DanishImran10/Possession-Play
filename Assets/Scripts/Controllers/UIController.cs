@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class UIController : MonoBehaviour
@@ -17,10 +18,8 @@ public class UIController : MonoBehaviour
 
     private void SetActiveSearchPanel(bool state)
     {
-        if (!state)
-            _searchPanel.CleanupSearch();
-
-        _searchPanel.gameObject.SetActive(state);
+        Action func = state ? _searchPanel.Show : _searchPanel.Hide;
+        func.Invoke();
     }
 
     public void OnMovieClicked(MovieData data) => _gameController.ValidateMovieSelection(data);
