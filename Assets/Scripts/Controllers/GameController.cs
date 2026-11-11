@@ -20,7 +20,7 @@ public class GameController : MonoBehaviour
     private PuzzleGenerator _puzzleGenerator;
     private Turn _currentPlayer;
 
-    public event Action<bool> onHexSelectedOrDeselected;
+    public event Action<bool, string[]> onHexSelectedOrDeselected;
 
     private void Awake()
     {
@@ -42,7 +42,20 @@ public class GameController : MonoBehaviour
     public void InputClickReceived(Vector3 position)
     {
         bool isHexSelected = _gridController.TrySelectingTile(position, _currentPlayer);
-        onHexSelectedOrDeselected?.Invoke(isHexSelected);
+
+        string[] conditions = null;
+        if (isHexSelected)
+        {
+            HexData currentHex = _gridController.GetSelectedHex();
+            HexData[] neighbors = currentHex.NeighborHexes;
+            int neighborsCount = neighbors.Length;
+            
+            conditions = new string[neighborsCount + 1];
+            conditions[0] = currentHex.displayName;
+            for (int i = 1; i < conditions.Length; i++)
+                conditions[i] = neighbors[i - 1].displayName;
+        }
+        onHexSelectedOrDeselected?.Invoke(isHexSelected, conditions);
     }
 
     public void ValidateMovieSelection(MovieData movieData)
@@ -101,7 +114,7 @@ public class GameController : MonoBehaviour
     public void UnselectCurrentHex()
     {
         _gridController.UnselectCurrentHex(_currentPlayer);
-        onHexSelectedOrDeselected?.Invoke(false);
+        onHexSelectedOrDeselected?.Invoke(false, null);
     }
 
     private void ChangePlayerTurn()

@@ -11,6 +11,8 @@ public class SearchPanel : MonoBehaviour
     [SerializeField] private TMP_InputField _searchField;
     [SerializeField] private MovieTile _movieTilePrefab;
     [SerializeField] private Transform _movieTilesParent;
+    [SerializeField] private TileOption _tileOptionPrefab;
+    [SerializeField] private Transform _tileOptionsParent;
     [SerializeField] private SearchPanelConfigs _panelConfigs;
 
     private UIController _uIController;
@@ -18,6 +20,7 @@ public class SearchPanel : MonoBehaviour
     private PosterCache _posterCache;
     private MovieSearchConfigs _searchConfigs;
     private MovieTile[] _movieTilesArray;
+    private TileOption[] _tileOptionsArray;
     private Vector3 _panelOriginalPosition;
 
     public void Initialize(UIController uIController, SearchController searchController, PosterCache posterCache, MovieSearchConfigs searchConfigs)
@@ -37,9 +40,14 @@ public class SearchPanel : MonoBehaviour
         _searchController.onSearchResultsReceived += RefreshMovieTiles;
 
         GenerateMovieTiles();
+        GenerateTileOptions();
     }
 
-    public void Show() => gameObject.SetActive(true);
+    public void Show(string[] model)
+    {
+        RefreshTileOptions(model);
+        gameObject.SetActive(true);
+    }
     public void Hide()
     {
         CleanupSearch();
@@ -57,6 +65,7 @@ public class SearchPanel : MonoBehaviour
     public void CleanupSearch()
     {
         DeactivateAllMovieTiles();
+        DeactivateAllTileOptions();
         _searchField.text = "";
     }
 
@@ -100,7 +109,38 @@ public class SearchPanel : MonoBehaviour
             SetActiveMovieTile(tile, false);
     }
 
-    public void SetActiveMovieTile(MovieTile tile, bool state) => tile.gameObject.SetActive(state);
+    private void SetActiveMovieTile(MovieTile tile, bool state) => tile.gameObject.SetActive(state);
+
+    #endregion
+
+    #region TileOptions
+
+    private void GenerateTileOptions()
+    {
+        _tileOptionsArray = new TileOption[_searchConfigs.showTileOptionsCount];
+        for (int i = 0; i < _tileOptionsArray.Length; i++)
+        {
+            TileOption option = Instantiate(_tileOptionPrefab, _tileOptionsParent);
+            SetActiveTileOption(option, false);
+            _tileOptionsArray[i] = option;
+        }
+    }
+
+    private void RefreshTileOptions(string[] conditions)
+    {
+        for (int i = 0; i < conditions.Length; i++)
+        {
+            SetActiveTileOption(_tileOptionsArray[i], true);
+            _tileOptionsArray[i].Refresh(conditions[i]);
+        }
+    }
+
+    private void DeactivateAllTileOptions()
+    {
+        foreach (TileOption option in _tileOptionsArray)
+            SetActiveTileOption(option, false);
+    }
+    private void SetActiveTileOption(TileOption option, bool state) => option.gameObject.SetActive(state);
 
     #endregion
 }

@@ -16,10 +16,12 @@ public class UIController : MonoBehaviour
         _gameController.onHexSelectedOrDeselected += SetActiveSearchPanel;
     }
 
-    private void SetActiveSearchPanel(bool state)
+    private void SetActiveSearchPanel(bool state, string[] conditions)
     {
-        Action func = state ? _searchPanel.Show : _searchPanel.Hide;
-        func.Invoke();
+        if (state)
+            _searchPanel.Show(conditions);
+        else
+            _searchPanel.Hide();
     }
 
     public void OnMovieClicked(MovieData data) => _gameController.ValidateMovieSelection(data);
