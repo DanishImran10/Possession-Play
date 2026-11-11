@@ -9,4 +9,5 @@ public class MovieSearchConfigs : ScriptableObject
     
     [Min(1)] 
     public int maxMemoryMB;
+    public int tileOptionsCount;
 }
