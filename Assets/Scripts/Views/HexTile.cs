@@ -1,3 +1,5 @@
+using DG.Tweening;
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -5,19 +7,23 @@ public class HexTile : MonoBehaviour
 {
     private static readonly int ColorProperty = Shader.PropertyToID("_BaseColor");
 
-    [SerializeField] private TextMeshProUGUI _displayText;
-    [SerializeField] private TextMeshProUGUI _subHeadingText;
+    [SerializeField] private TextMeshProUGUI[] _displayTexts;
+    [SerializeField] private TextMeshProUGUI[] _subHeadingTexts;
     [SerializeField] private Outline _hexOutline;
     [SerializeField] private Renderer _renderer;
 
     private HexData _hexData;
     private HexTileViewConfigs _tileConfigs;
     private MaterialPropertyBlock _mpb;
+    private Quaternion _initialRotation;
+    private float _yAngle;
+    private bool _isFlipped;
 
     public void Bind(HexData hexData, HexTileViewConfigs hexTileViewConfigs)
     {
         _mpb = new MaterialPropertyBlock();
-        
+        _initialRotation = transform.localRotation;
+
         _hexData = hexData;
         _tileConfigs = hexTileViewConfigs;
         
@@ -26,37 +32,47 @@ public class HexTile : MonoBehaviour
 
     private void Render()
     {
-        _displayText.text = _hexData.displayName;
+        foreach (var displayText in _displayTexts)
+            displayText.text = _hexData.displayName;
 
+        string text;
         switch (_hexData.category)
         {
             default:
             case MovieCategory.Actor:
-                _subHeadingText.text = "Starred";
+                text = "ACTOR";
                 break;
             case MovieCategory.Director:
-                _subHeadingText.text = "Directed by";
+                text = "DIRECTOR";
                 break;
             case MovieCategory.Genre:
-                _subHeadingText.text = "Genre";
+                text = "GENRE";
                 break;
             case MovieCategory.ReleaseDecade:
-                _subHeadingText.text = "Released In";
+                text = "RELEASED IN";
                 break;
         }
 
+        foreach (var subHeadingText in _subHeadingTexts)
+            subHeadingText.text = text;
+
         _hexOutline.enabled = _hexData.isSelected;
-        _hexOutline.OutlineColor = Color.white;
     }
 
     public void Refresh(Turn currentPlayer)
     {
-        Render();
-
         if (_hexData.hexOwner != HexOwner.Neutral)
-            SetTileColor(_tileConfigs.GetPlayerColors(currentPlayer).playerTileColor);
+        {
+            PlayTileClaimedAnimation(() =>
+            {
+                SetTileColor(_tileConfigs.GetPlayerColors(currentPlayer).playerTileColor);
+            });
+        }
+     
         if (_hexData.isSelected)
             _hexOutline.OutlineColor = _tileConfigs.GetPlayerColors(currentPlayer).playerTileOutlineColor;
+
+        Render();
     }
 
     private void SetTileColor(Color color)
@@ -64,5 +80,37 @@ public class HexTile : MonoBehaviour
         _renderer.GetPropertyBlock(_mpb);
         _mpb.SetColor(ColorProperty, color);
         _renderer.SetPropertyBlock(_mpb);
+    }
+
+    private void PlayTileClaimedAnimation(Action callback = null)
+    {
+        float startAngle = _yAngle;
+        float midAngle = startAngle + 90f;
+        float endAngle = startAngle + 180f;
+
+        void ApplyAngle(float angle)
+        {
+            _yAngle = angle;
+            transform.localRotation = _initialRotation * Quaternion.Euler(0f, angle, 0f);
+        }
+
+        Sequence flipSequence = DOTween.Sequence();
+
+        // First half: 0 -> 90 (tile goes edge-on)
+        flipSequence.Append(
+            DOVirtual.Float(startAngle, midAngle, _tileConfigs.duration / 2, ApplyAngle)
+                .SetEase(_tileConfigs.firstHalfEase));
+
+        // Tile is edge-on here, so swapping visuals is invisible
+        flipSequence.AppendCallback(() =>
+        {
+            _isFlipped = !_isFlipped;
+            callback?.Invoke();
+        });
+
+        // Second half: 90 -> 180
+        flipSequence.Append(
+            DOVirtual.Float(midAngle, endAngle, _tileConfigs.duration / 2, ApplyAngle)
+                .SetEase(_tileConfigs.secondHalfEase));
     }
 }

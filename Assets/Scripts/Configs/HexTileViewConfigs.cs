@@ -1,9 +1,15 @@
+using DG.Tweening;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Scriptables/HexTileViewConfigs")]
 public class HexTileViewConfigs : ScriptableObject
 {
     public PlayerColors[] PlayerColorsArray;
+
+    [Header("Animation")]
+    public float duration;
+    public Ease firstHalfEase;
+    public Ease secondHalfEase;
 
     public PlayerColors GetPlayerColors(Turn player)
     {
