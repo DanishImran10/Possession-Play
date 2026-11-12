@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -41,15 +42,27 @@ public class GridController : MonoBehaviour
 
     public HexData GetSelectedHex() => _gridData.GetSelectedHex();
 
-    public void ClaimHexes(List<int> hexes, Turn currentPlayer)
+    public void ClaimHexes(MovieData movieData, Turn currentPlayer)
     {
-        _gridData.ClaimHexes(hexes, currentPlayer);
-        _hexGridView.RefreshGridView(hexes, currentPlayer);
+        List<int> successfulClaims = new();
+        HexData selectedHex = _gridData.GetSelectedHex();
+
+        if (_gridData.CanClaimHex(selectedHex, movieData, currentPlayer))
+        {
+            successfulClaims.Add(selectedHex.hexIndex);
+            foreach (var hex in selectedHex.NeighborHexes)
+            {
+                if (_gridData.CanClaimHex(hex, movieData, currentPlayer))
+                    successfulClaims.Add(hex.hexIndex);
+            }
+            _gridData.ClaimHexes(successfulClaims, currentPlayer);
+            _hexGridView.RefreshGridView(successfulClaims, currentPlayer);
+        }
     }
 
     public void UnselectCurrentHex(Turn currentPlayer)
     {
-        List<int> hexes = _gridData.UnselectCurrentHex();
-        _hexGridView.RefreshGridView(hexes, currentPlayer);
+        int unselectedHexIndex = _gridData.UnselectCurrentHex();
+        _hexGridView.RefreshGridView(new List<int>(){ unselectedHexIndex }, currentPlayer);
     }
 }

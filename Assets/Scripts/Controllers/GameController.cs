@@ -60,55 +60,9 @@ public class GameController : MonoBehaviour
 
     public void ValidateMovieSelection(MovieData movieData)
     {
-        List<int> successfulClaims = new();
-        HexData selectedHex = _gridController.GetSelectedHex();
-
-        if (CanClaimHex(selectedHex, movieData))
-        {
-            successfulClaims.Add(selectedHex.hexIndex);
-            foreach (var hex in selectedHex.NeighborHexes)
-            {
-                if (CanClaimHex(hex, movieData))
-                    successfulClaims.Add(hex.hexIndex);
-            }
-            _gridController.ClaimHexes(successfulClaims, _currentPlayer);
-        }
-
+        _gridController.ClaimHexes(movieData, _currentPlayer);
         UnselectCurrentHex();
         ChangePlayerTurn();
-    }
-
-    private bool CanClaimHex(HexData hex, MovieData movieData)
-    {
-        switch (hex.category)
-        {
-            default:
-            case MovieCategory.Actor:
-                foreach (var actor in movieData.Cast)
-                {
-                    if (actor.Id == hex.conditionId)
-                        return true;
-                }
-                return false;
-            case MovieCategory.Director:
-                foreach (var director in movieData.Directors)
-                {
-                    if (director.Id == hex.conditionId)
-                        return true;
-                }
-                return false;
-            case MovieCategory.Genre:
-                foreach (var genre in movieData.Genres)
-                {
-                    if (genre.Id == hex.conditionId)
-                        return true;
-                }
-                return false;
-            case MovieCategory.ReleaseDecade:
-                string[] dateSplitString = movieData.ReleaseDate.Split('-');
-                int releaseYear = Int32.Parse(dateSplitString[0]);
-                return releaseYear >= hex.conditionId && releaseYear < hex.conditionId + 10;        //Within the Decade
-        }
     }
 
     public void UnselectCurrentHex()
