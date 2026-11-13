@@ -8,6 +8,7 @@ public class MovieTile : MonoBehaviour
     [SerializeField] private Image _moviePoster;
     [SerializeField] private TextMeshProUGUI _movieName;
     [SerializeField] private Button _button;
+    [SerializeField] private Sprite _placholderPosterSprite;
 
     private int _movieId;
     private SearchPanel _searchPanel;
@@ -32,12 +33,12 @@ public class MovieTile : MonoBehaviour
         _posterLease?.Dispose();
         _posterLease = null;
 
+        _moviePoster.sprite = _placholderPosterSprite;
         LoadMoviePoster(posterUrl);
     }
 
     private async void LoadMoviePoster(string posterUrl)
     {
-        _moviePoster.sprite = null;
         int requestVersion = ++_currentRequestVersion;
 
         if (string.IsNullOrWhiteSpace(posterUrl))

@@ -26,7 +26,7 @@ public class TMDBClient
 
         string encodedQuery = UnityWebRequest.EscapeURL(query);
 
-        string url = $"{MovieBaseUrl}/search/movie?query={encodedQuery}&language=en-US";
+        string url = $"{MovieBaseUrl}/search/movie?query={encodedQuery}&language=en-US&include_adult=false";
 
         MovieSearchResponse response = await GetJsonAsync<MovieSearchResponse>(url);
 

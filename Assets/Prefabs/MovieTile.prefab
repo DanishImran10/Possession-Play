@@ -366,3 +366,4 @@ MonoBehaviour:
   _moviePoster: {fileID: 4073192909307230615}
   _movieName: {fileID: 6300357965195456293}
   _button: {fileID: 600202829065582164}
+  _placholderPosterSprite: {fileID: 21300000, guid: 98263e0f45bd369479c8702d3a290d85, type: 3}
