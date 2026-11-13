@@ -46,6 +46,8 @@ public class GridController : MonoBehaviour
     {
         List<int> successfulClaims = new();
         HexData selectedHex = _gridData.GetSelectedHex();
+        if (selectedHex == null)
+            return;
 
         if (_gridData.CanClaimHex(selectedHex, movieData, currentPlayer))
         {
@@ -63,6 +65,9 @@ public class GridController : MonoBehaviour
     public void UnselectCurrentHex(Turn currentPlayer)
     {
         int unselectedHexIndex = _gridData.UnselectCurrentHex();
-        _hexGridView.RefreshGridView(new List<int>(){ unselectedHexIndex }, currentPlayer);
+        if (unselectedHexIndex != - 1)
+            _hexGridView.RefreshGridView(new List<int>(){ unselectedHexIndex }, currentPlayer);
     }
+
+    public int GetPlayerScore(Turn player) => _gridData.GetPlayerScore(player);
 }

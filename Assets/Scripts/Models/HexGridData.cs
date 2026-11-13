@@ -33,7 +33,12 @@ public class HexGridData
         }
     }
 
-    public HexData GetSelectedHex() => _HexDataList[_currentlySelectedHex];
+    public HexData GetSelectedHex()
+    {
+        if (_currentlySelectedHex != -1)
+            return _HexDataList[_currentlySelectedHex];
+        return null;
+    }
 
     public bool TrySelectHex(int index, out List<int> changedHexes)
     {
@@ -118,6 +123,17 @@ public class HexGridData
     private void SetHexOwner(HexData hexData, Turn currentPlayer)
     {
         hexData.hexOwner = currentPlayer == Turn.Player1 ? HexOwner.Player1 : HexOwner.Player2;
+    }
+
+    public int GetPlayerScore(Turn player)
+    {
+        int score = 0;
+        foreach (var hex in _HexDataList)
+        {
+            if (hex.hexOwner.ToString() == player.ToString())
+                score++;
+        }
+        return score;
     }
 }
 
