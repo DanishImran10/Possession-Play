@@ -1486,16 +1486,24 @@ PrefabInstance:
       value: Player2View
       objectReference: {fileID: 0}
     - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: c8e390415f4c985449880bb59d9768de, type: 3}
+    - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
       propertyPath: m_Color.b
-      value: 0.19607843
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
       propertyPath: m_Color.g
-      value: 0.08235294
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
       propertyPath: m_Color.r
-      value: 0.90588236
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
+      propertyPath: m_UseSpriteMesh
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6664409662579169387, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
       propertyPath: m_AnchorMax.x
@@ -2478,6 +2486,22 @@ PrefabInstance:
     - target: {fileID: 4039969699358093852, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
       propertyPath: m_Name
       value: Player1View
+      objectReference: {fileID: 0}
+    - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 029704fa05be6ca498f69373ecd0f1ef, type: 3}
+    - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5705284519611672755, guid: 3835af99fa4ab544384dc4a2f58535e5, type: 3}
+      propertyPath: m_Color.r
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
