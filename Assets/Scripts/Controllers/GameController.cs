@@ -25,37 +25,63 @@ public class GameController : NetworkBehaviour
     private NetworkList<PlayerData> _playersDataList = new();
     private bool _hasGameConcluded;
     private Coroutine _timerRoutine;
+    private int _readyClientsCount;
 
     public event Action<bool, string[]> onHexSelectedOrDeselected;
     public event Action<NetworkList<PlayerData>> onTimerChange;
     public event Action<NetworkList<PlayerData>> onScoreChange;
 
-    private void Awake()
+    protected override void OnInSceneObjectsSpawned()
     {
-        _tMDBClient = new TMDBClient(_accessToken);
-        _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
-        _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
-        _inputController.Initialize(_camera, this);
-        _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
-        _searchController.Initialize(_tMDBClient, _movieSearchConfigs);
-    }
-
-    private void Start()
-    {
-        _currentPlayer = Turn.Player1;
-        _gridController.LoadGame(_currentPlayer);
-    }
-
-    public override void OnNetworkSpawn()
-    {
-        base.OnNetworkSpawn();
+        base.OnInSceneObjectsSpawned();
 
         if (IsServer)
+        {
             InitializePlayerData();
+            _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
+        }
+
+        _tMDBClient = new TMDBClient(_accessToken);
+        _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
+
+        if (IsClient)
+        {
+            _inputController.Initialize(_camera, this);
+            _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
+            _searchController.Initialize(_tMDBClient, _movieSearchConfigs);
+            _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs);
+        }
 
         _playersDataList.OnListChanged += _playersDataList_OnListChanged;
 
-        _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs);
+        if (IsClient)
+            PingReadyStatusServerRpc();
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void PingReadyStatusServerRpc(RpcParams rpcParams = default)
+    {
+        var clientId = rpcParams.Receive.SenderClientId;
+        foreach (var id in NetworkManager.Singleton.ConnectedClientsIds)
+        {
+            if (id == clientId)
+            {
+                _readyClientsCount++;
+                
+                if (_readyClientsCount == NetworkManager.Singleton.ConnectedClientsList.Count)
+                    LoadGame();
+
+                return;
+            }
+        }
+    }
+
+    private void LoadGame()
+    {
+        if (IsServer)
+            _currentPlayer = Turn.Player1;
+        
+        _gridController.LoadGame(_currentPlayer);
 
         if (IsServer)
             _timerRoutine = StartCoroutine(TurnTimerRoutine());
@@ -79,7 +105,6 @@ public class GameController : NetworkBehaviour
         PlayerData prevValue = changeEvent.PreviousValue;
         PlayerData currentValue = changeEvent.Value;
 
-        Debug.Log($"{prevValue.score}, {currentValue.score}");
         if (prevValue.score != currentValue.score)
             onScoreChange?.Invoke(_playersDataList);
         if (prevValue.timer != currentValue.timer)

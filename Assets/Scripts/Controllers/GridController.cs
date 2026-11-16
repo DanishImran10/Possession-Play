@@ -1,8 +1,8 @@
-using System;
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 
-public class GridController : MonoBehaviour
+public class GridController : NetworkBehaviour
 {
     [SerializeField] private HexGridView _hexGridView;
 
@@ -12,18 +12,32 @@ public class GridController : MonoBehaviour
     public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, HexGridConfigs hexGridConfigs, 
         HexTileViewConfigs hexTileViewConfigs)
     {
-        _puzzleGenerator = puzzleGenerator;
+        if (IsServer)
+            _puzzleGenerator = puzzleGenerator;
 
         HexUtilities.Initialize(hexGridConfigs, moviePuzzleConfigs);
         _gridData = new HexGridData();
-        _hexGridView.Initialize(hexTileViewConfigs);
+
+        if (IsClient)
+            _hexGridView.Initialize(hexTileViewConfigs);
     }
 
     public void LoadGame(Turn currentPlayer)
     {
-        List<MoviePuzzleData> puzzleData = _puzzleGenerator.GeneratePuzzleData();
-        List<HexData> hexData = _gridData.GenerateHexData(puzzleData);
-        _hexGridView.GenerateHexTiles(hexData);
+        if (IsServer)
+        {
+            MoviePuzzleData[] puzzleData = _puzzleGenerator.GeneratePuzzleData();
+            StorePuzzleDataRpc(puzzleData);
+        }
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void StorePuzzleDataRpc(MoviePuzzleData[] puzzleData)
+    {
+        HexData[] hexData = _gridData.GenerateHexData(puzzleData);
+
+        if (IsClient)
+            _hexGridView.GenerateHexTiles(hexData);
     }
 
     public bool TrySelectingTile(Vector3 pos, Turn currentPlayer)

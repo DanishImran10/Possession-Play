@@ -5,7 +5,7 @@ public class HexGridView : MonoBehaviour
 {
     [SerializeField] private HexTile _hexTilePrefab;
 
-    private List<HexTile> _hexTiles = new();
+    private HexTile[] _hexTilesArray;
     private HexTileViewConfigs _tileConfigs;
 
     public void Initialize(HexTileViewConfigs hexTileViewConfigs)
@@ -13,14 +13,15 @@ public class HexGridView : MonoBehaviour
         _tileConfigs = hexTileViewConfigs;
     }
 
-    public void GenerateHexTiles(List<HexData> HexDataList)
+    public void GenerateHexTiles(HexData[] HexDataArray)
     {
-        for (int i = 0; i < HexDataList.Count; i++)
+        _hexTilesArray = new HexTile[HexDataArray.Length];
+        for (int i = 0; i < HexDataArray.Length; i++)
         {
             HexTile tile = Instantiate(_hexTilePrefab, transform);
-            tile.Bind(HexDataList[i], _tileConfigs);
+            tile.Bind(HexDataArray[i], _tileConfigs);
             tile.transform.position = HexUtilities.GetHexGridPosition(i);
-            _hexTiles.Add(tile);
+            _hexTilesArray[i] = tile;
         }
     }
 
@@ -29,7 +30,7 @@ public class HexGridView : MonoBehaviour
         if (hexes != null)
         {
             foreach (var ind in hexes)
-                _hexTiles[ind].Refresh(currentPlayer);
+                _hexTilesArray[ind].Refresh(currentPlayer);
         }
     }
 }
