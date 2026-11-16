@@ -1976,6 +1976,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1552641391}
+  - component: {fileID: 1552641394}
   - component: {fileID: 1552641392}
   - component: {fileID: 1552641393}
   m_Layer: 0
@@ -2012,6 +2013,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 480708924f1bc984db94f13ca15e82ed, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
   _accessToken: eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhZTQ0YTBmNzVlOTIxMWI3NjBjMGJjYmZmZWU4NmRhYyIsIm5iZiI6MTc4ODk2MzA2OC4zMjQsInN1YiI6IjZhYTE2OGZjOGZiZmZhNjI4M2M5MzVmMCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.8UN6hs3zZCK8Ws3GljHu2_OmdfpD69AGiOqJgGwz1QI
   _camera: {fileID: 330585545}
   _movieDataConfigs: {fileID: 11400000, guid: 1f4f63866c278974ab0d4bf06444364f, type: 2}
@@ -2037,6 +2039,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00f6d645d2359747b47893f345c28f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1552641394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1552641389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  GlobalObjectIdHash: 894367901
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1614480322
 GameObject:
   m_ObjectHideFlags: 0

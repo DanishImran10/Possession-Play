@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
+using Unity.Collections;
+using Unity.Netcode;
 using UnityEngine;
 
-public class GameController : MonoBehaviour
+public class GameController : NetworkBehaviour
 {
     [SerializeField] private string _accessToken;
     [SerializeField] private Camera _camera;
@@ -20,38 +22,68 @@ public class GameController : MonoBehaviour
     private TMDBClient _tMDBClient;
     private PuzzleGenerator _puzzleGenerator;
     private Turn _currentPlayer;
-    private PlayerData[] _playersDataArray;
+    private NetworkList<PlayerData> _playersDataList = new();
     private bool _hasGameConcluded;
     private Coroutine _timerRoutine;
 
     public event Action<bool, string[]> onHexSelectedOrDeselected;
-    public event Action onTimerChange;
-    public event Action onScoreChange;
+    public event Action<NetworkList<PlayerData>> onTimerChange;
+    public event Action<NetworkList<PlayerData>> onScoreChange;
 
     private void Awake()
     {
-        _playersDataArray = new PlayerData[_gameplayConfigs.numberOfPlayers];
-        for (int i = 0; i < _playersDataArray.Length; i++)
-        {
-            Turn turn = i == 0 ? Turn.Player1 : Turn.Player2;
-            _playersDataArray[i] = new PlayerData(turn, turn.ToString(), _gameplayConfigs.eachTurnTimeInSecs);
-        }
-
         _tMDBClient = new TMDBClient(_accessToken);
         _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
         _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
         _inputController.Initialize(_camera, this);
         _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
         _searchController.Initialize(_tMDBClient, _movieSearchConfigs);
-        _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs);
     }
 
     private void Start()
     {
         _currentPlayer = Turn.Player1;
         _gridController.LoadGame(_currentPlayer);
-        
-        _timerRoutine = StartCoroutine(TurnTimerRoutine());
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        base.OnNetworkSpawn();
+
+        if (IsServer)
+            InitializePlayerData();
+
+        _playersDataList.OnListChanged += _playersDataList_OnListChanged;
+
+        _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs);
+
+        if (IsServer)
+            _timerRoutine = StartCoroutine(TurnTimerRoutine());
+    }
+
+    private void InitializePlayerData()
+    {
+        for (int i = 0; i < _gameplayConfigs.numberOfPlayers; i++)
+        {
+            Turn turn = i == 0 ? Turn.Player1 : Turn.Player2;
+            PlayerData playerData = new PlayerData(turn, turn.ToString(), 0, _gameplayConfigs.eachTurnTimeInSecs);
+            _playersDataList.Add(playerData);
+        }
+    }    
+
+    private void _playersDataList_OnListChanged(NetworkListEvent<PlayerData> changeEvent)
+    {
+        if (!IsClient)
+            return;
+
+        PlayerData prevValue = changeEvent.PreviousValue;
+        PlayerData currentValue = changeEvent.Value;
+
+        Debug.Log($"{prevValue.score}, {currentValue.score}");
+        if (prevValue.score != currentValue.score)
+            onScoreChange?.Invoke(_playersDataList);
+        if (prevValue.timer != currentValue.timer)
+            onTimerChange?.Invoke(_playersDataList);
     }
 
     public void InputClickReceived(Vector3 position)
@@ -91,8 +123,8 @@ public class GameController : MonoBehaviour
         UnselectCurrentHex();
 
         //Restore current player's timer
-        PlayerData playerData = GetPlayerData(_currentPlayer);
-        playerData.timer = _gameplayConfigs.eachTurnTimeInSecs;
+        int playerDataIndex = GetPlayerDataIndex(_currentPlayer);
+        _playersDataList[playerDataIndex] = _playersDataList[playerDataIndex].UpdateTimer(_gameplayConfigs.eachTurnTimeInSecs);
 
         if (_currentPlayer == Turn.Player1)
             _currentPlayer = Turn.Player2;
@@ -110,25 +142,25 @@ public class GameController : MonoBehaviour
             _timerRoutine = StartCoroutine(TurnTimerRoutine());
     }
 
-    public PlayerData[] GetPlayersDataArray() => _playersDataArray;
+    public NetworkList<PlayerData> GetPlayersDataList() => _playersDataList;
 
-    private PlayerData GetPlayerData(Turn player)
+    private int GetPlayerDataIndex(Turn player)
     {
-        foreach (var playerData in _playersDataArray)
+        for (int i = 0; i < _playersDataList.Count; i++)
         {
-            if (playerData.player == player)
-                return playerData;
+            if (_playersDataList[i].player == player)
+                return i;
         }
-        return null;
+        return -1;
     }
 
     private IEnumerator TurnTimerRoutine()
     {
-        PlayerData playerData = GetPlayerData(_currentPlayer);
-        while (playerData.timer >= 0)
+        int playerDataIndex = GetPlayerDataIndex(_currentPlayer);
+        while (_playersDataList[playerDataIndex].timer >= 0)
         {
-            playerData.timer -= Time.deltaTime;
-            onTimerChange?.Invoke();
+            float timer = _playersDataList[playerDataIndex].timer - Time.deltaTime;
+            _playersDataList[playerDataIndex] = _playersDataList[playerDataIndex].UpdateTimer(timer);
             yield return null;
         }
 
@@ -137,13 +169,14 @@ public class GameController : MonoBehaviour
 
     private void UpdatePlayerScores()
     {
-        foreach (var playerData in _playersDataArray)
-            playerData.score = _gridController.GetPlayerScore(playerData.player);
-
-        onScoreChange?.Invoke();
+        for (int i = 0; i < _playersDataList.Count; i++)
+        {
+            int score = _gridController.GetPlayerScore(_playersDataList[i].player);
+            _playersDataList[i] = _playersDataList[i].UpdateScore(score);
+        }
 
         int totalScore = 0;
-        foreach (var playerData in _playersDataArray)
+        foreach (var playerData in _playersDataList)
             totalScore += playerData.score;
 
         if (totalScore == _moviePuzzleConfigs.GetGridSize())
@@ -157,18 +190,36 @@ public enum Turn
     Player2,
 }
 
-public class PlayerData
+public struct PlayerData : IEquatable<PlayerData>, INetworkSerializeByMemcpy
 {
     public Turn player;
-    public string name;
+    public FixedString32Bytes name;
     public int score;
     public float timer;
 
-    public PlayerData(Turn turn, string playerName, float time)
+    public PlayerData(Turn turn, string playerName, int playerScore, float time)
     {
         player = turn;
         name = playerName;
-        score = 0;
+        score = playerScore;
         timer = time;
+    }
+
+    public bool Equals(PlayerData other)
+    {
+        return player == other.player && name == other.name 
+            && score == other.score && timer == other.timer;
+    }
+
+    public PlayerData UpdateScore(int score)
+    {
+        PlayerData data = new PlayerData(this.player, this.name.ToString(), score, this.timer);
+        return data;
+    }
+
+    public PlayerData UpdateTimer(float timer)
+    {
+        PlayerData data = new PlayerData(this.player, this.name.ToString(), this.score, timer);
+        return data;
     }
 }
