@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
@@ -8,6 +9,7 @@ public class GridController : NetworkBehaviour
 
     private PuzzleGenerator _puzzleGenerator;
     private HexGridData _gridData;
+    private Action<bool> _onSelectionAttemptComplete;
 
     public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, HexGridConfigs hexGridConfigs, 
         HexTileViewConfigs hexTileViewConfigs)
@@ -40,18 +42,47 @@ public class GridController : NetworkBehaviour
             _hexGridView.GenerateHexTiles(hexData);
     }
 
-    public bool TrySelectingTile(Vector3 pos, Turn currentPlayer)
+    public void TrySelectingTile(Vector3 pos, Turn currentPlayer, Action<bool> onComplete)
     {
         int index = HexUtilities.GetHexArrayIndex(pos, out bool isValidInput);
         if (!isValidInput)
-            return false;
+        {
+            onComplete?.Invoke(isValidInput);
+            return;
+        }
 
-        bool canSelect = _gridData.TrySelectHex(index, out List<int> changedHexes);
-        if (!canSelect)
-            return false;
+        _onSelectionAttemptComplete = onComplete;
+        SelectTileServerRpc(index, currentPlayer);
+    }
 
-        _hexGridView.RefreshGridView(changedHexes, currentPlayer);
-        return true;
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void SelectTileServerRpc(int index, Turn currentPlayer, RpcParams rpcParams = default)
+    {
+        bool canSelect = _gridData.TrySelectHex(index, out List<HexData> changedHexes);
+
+        NetworkHexData[] networkHexDataArray = null;
+
+        if (canSelect)
+        {
+            networkHexDataArray = new NetworkHexData[changedHexes.Count];
+            for (int i = 0; i < networkHexDataArray.Length; i++)
+                networkHexDataArray[i] = new NetworkHexData(changedHexes[i]);
+        }
+
+        TileSelectionResultClientRpc(canSelect, networkHexDataArray, currentPlayer, RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void TileSelectionResultClientRpc(bool status, NetworkHexData[] networkHexDataArray, Turn currentPlayer, RpcParams rpcParams)
+    {
+        if (status)
+        {
+            List<int> updatedHexIndices = _gridData.UpdateHexDataModel(networkHexDataArray);
+            _hexGridView.RefreshGridView(updatedHexIndices, currentPlayer);
+        }
+
+        _onSelectionAttemptComplete?.Invoke(status);
+        _onSelectionAttemptComplete = null;
     }
 
     public HexData GetSelectedHex() => _gridData.GetSelectedHex();

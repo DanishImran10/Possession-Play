@@ -113,21 +113,22 @@ public class GameController : NetworkBehaviour
 
     public void InputClickReceived(Vector3 position)
     {
-        bool isHexSelected = _gridController.TrySelectingTile(position, _currentPlayer);
-
-        string[] conditions = null;
-        if (isHexSelected)
+        _gridController.TrySelectingTile(position, _currentPlayer.Value, (isHexSelected) =>
         {
-            HexData currentHex = _gridController.GetSelectedHex();
-            HexData[] neighbors = currentHex.NeighborHexes;
-            int neighborsCount = neighbors.Length;
+            string[] conditions = null;
+            if (isHexSelected)
+            {
+                HexData currentHex = _gridController.GetSelectedHex();
+                HexData[] neighbors = currentHex.NeighborHexes;
+                int neighborsCount = neighbors.Length;
             
-            conditions = new string[neighborsCount + 1];
-            conditions[0] = currentHex.displayName;
-            for (int i = 1; i < conditions.Length; i++)
-                conditions[i] = neighbors[i - 1].displayName;
-        }
-        onHexSelectedOrDeselected?.Invoke(isHexSelected, conditions);
+                conditions = new string[neighborsCount + 1];
+                conditions[0] = currentHex.displayName;
+                for (int i = 1; i < conditions.Length; i++)
+                    conditions[i] = neighbors[i - 1].displayName;
+            }
+            onHexSelectedOrDeselected?.Invoke(isHexSelected, conditions);
+        });
     }
 
     public void ValidateMovieSelection(MovieData movieData)

@@ -1,48 +1,66 @@
 using System;
 using System.Collections.Generic;
+using Unity.Netcode;
 
 public class HexGridData
 {
-    private HexData[] _HexDataArray;
+    private HexData[] _hexDataArray;
     private int _currentlySelectedHex = -1;
 
     public HexData[] GenerateHexData(MoviePuzzleData[] puzzleData)
     {
-        _HexDataArray = new HexData[puzzleData.Length];
+        _hexDataArray = new HexData[puzzleData.Length];
 
         for (int i = 0; i < puzzleData.Length; i++)
         {
             var cell = puzzleData[i];
             var hexData = new HexData(cell.category, cell.conditionId, cell.displayName, i);
-            _HexDataArray[i] = hexData;
+            _hexDataArray[i] = hexData;
         }
 
         EstablishNeighbors();
-        return _HexDataArray;
+        return _hexDataArray;
     }
 
     private void EstablishNeighbors()
     {
-        for (int i = 0; i < _HexDataArray.Length; i++)
+        for (int i = 0; i < _hexDataArray.Length; i++)
         {
             List<int> neighborIndices = HexUtilities.FindNeighbors(i);
 
-            _HexDataArray[i].NeighborHexes = new HexData[neighborIndices.Count];
+            _hexDataArray[i].NeighborHexes = new HexData[neighborIndices.Count];
             for (int j = 0; j < neighborIndices.Count; j++)
-                _HexDataArray[i].NeighborHexes[j] = _HexDataArray[neighborIndices[j]];
+                _hexDataArray[i].NeighborHexes[j] = _hexDataArray[neighborIndices[j]];
         }
+    }
+
+    public List<int> UpdateHexDataModel(NetworkHexData[] networkHexDataArray)
+    {
+        List<int> updatedHexIndices = new List<int>(networkHexDataArray.Length);
+        for (int i = 0; i < networkHexDataArray.Length; i++)
+        {
+            int hexIndex = networkHexDataArray[i].hexIndex;
+            _hexDataArray[hexIndex].isSelected = networkHexDataArray[i].isSelected;
+            _hexDataArray[hexIndex].hexOwner = networkHexDataArray[i].hexOwner;
+            updatedHexIndices.Add(hexIndex);
+
+            //Update the _currentlySelectedHex
+            if (_hexDataArray[hexIndex].isSelected)
+                _currentlySelectedHex = hexIndex;
+        }
+        return updatedHexIndices;
     }
 
     public HexData GetSelectedHex()
     {
         if (_currentlySelectedHex != -1)
-            return _HexDataArray[_currentlySelectedHex];
+            return _hexDataArray[_currentlySelectedHex];
         return null;
     }
 
-    public bool TrySelectHex(int index, out List<int> changedHexes)
+    public bool TrySelectHex(int index, out List<HexData> changedHexes)
     {
-        if (_HexDataArray[index].hexOwner != HexOwner.Neutral)
+        if (_hexDataArray[index].hexOwner != HexOwner.Neutral)
         {
             changedHexes = null;
             return false;
@@ -52,11 +70,11 @@ public class HexGridData
 
         int unselectedHexIndex = UnselectHex();
         if (unselectedHexIndex != -1)
-            changedHexes.Add(unselectedHexIndex);
+            changedHexes.Add(_hexDataArray[unselectedHexIndex]);
 
         _currentlySelectedHex = index;
         GetSelectedHex().isSelected = true;
-        changedHexes.Add(_currentlySelectedHex);
+        changedHexes.Add(_hexDataArray[_currentlySelectedHex]);
         return true;
     }
 
@@ -117,7 +135,7 @@ public class HexGridData
     public void ClaimHexes(List<int> hexes, Turn currentPlayer)
     {
         foreach (int hexIndex in hexes)
-            SetHexOwner(_HexDataArray[hexIndex], currentPlayer);
+            SetHexOwner(_hexDataArray[hexIndex], currentPlayer);
     }
 
     private void SetHexOwner(HexData hexData, Turn currentPlayer)
@@ -128,7 +146,7 @@ public class HexGridData
     public int GetPlayerScore(Turn player)
     {
         int score = 0;
-        foreach (var hex in _HexDataArray)
+        foreach (var hex in _hexDataArray)
         {
             if (hex.hexOwner.ToString() == player.ToString())
                 score++;
@@ -156,6 +174,20 @@ public class HexData
         isSelected = false;
         hexOwner = HexOwner.Neutral;
         NeighborHexes = null;
+    }
+}
+
+public struct NetworkHexData : INetworkSerializeByMemcpy
+{
+    public int hexIndex;
+    public bool isSelected;
+    public HexOwner hexOwner;
+
+    public NetworkHexData(HexData hexData)
+    {
+        hexIndex = hexData.hexIndex;
+        isSelected = hexData.isSelected;
+        hexOwner = hexData.hexOwner;
     }
 }
 
