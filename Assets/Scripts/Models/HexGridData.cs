@@ -34,9 +34,11 @@ public class HexGridData
         }
     }
 
+    //Called by clients to sync their model's state with the server
     public List<int> UpdateHexDataModel(NetworkHexData[] networkHexDataArray)
     {
         List<int> updatedHexIndices = new List<int>(networkHexDataArray.Length);
+        int selectedHexIndex = -1;
         for (int i = 0; i < networkHexDataArray.Length; i++)
         {
             int hexIndex = networkHexDataArray[i].hexIndex;
@@ -44,19 +46,17 @@ public class HexGridData
             _hexDataArray[hexIndex].hexOwner = networkHexDataArray[i].hexOwner;
             updatedHexIndices.Add(hexIndex);
 
-            //Update the _currentlySelectedHex
+            //Cache the index if a tile is selected
             if (_hexDataArray[hexIndex].isSelected)
-                _currentlySelectedHex = hexIndex;
+                selectedHexIndex = hexIndex;
         }
+
+        _currentlySelectedHex = selectedHexIndex;
         return updatedHexIndices;
     }
 
-    public HexData GetSelectedHex()
-    {
-        if (_currentlySelectedHex != -1)
-            return _hexDataArray[_currentlySelectedHex];
-        return null;
-    }
+    public HexData GetSelectedHex() => _currentlySelectedHex != -1 ? _hexDataArray[_currentlySelectedHex] : null;
+    private HexData GetHex(int index) => index != -1 ? _hexDataArray[index] : null;
 
     public bool TrySelectHex(int index, out List<HexData> changedHexes)
     {
@@ -90,10 +90,10 @@ public class HexGridData
         return hexIndex;
     }
 
-    public int UnselectCurrentHex()
+    public HexData UnselectCurrentHex()
     {
         int unselectHexIndex = UnselectHex();
-        return unselectHexIndex;
+        return GetHex(unselectHexIndex);
     }
 
     public bool CanClaimHex(HexData hex, MovieData movieData, Turn currentPlayer)

@@ -21,8 +21,9 @@ public class GameController : NetworkBehaviour
     [SerializeField] private SearchController _searchController;
     private TMDBClient _tMDBClient;
     private PuzzleGenerator _puzzleGenerator;
-    private Turn _currentPlayer;
+    private NetworkList<ClientPlayer> _clientPlayerIdsList = new();
     private NetworkList<PlayerData> _playersDataList = new();
+    private NetworkVariable<Turn> _currentPlayer = new(Turn.Player1);
     private bool _hasGameConcluded;
     private Coroutine _timerRoutine;
     private int _readyClientsCount;
@@ -37,12 +38,13 @@ public class GameController : NetworkBehaviour
 
         if (IsServer)
         {
+            AssignPlayerIdsToClients();
             InitializePlayerData();
             _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
         }
 
         _tMDBClient = new TMDBClient(_accessToken);
-        _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
+        _gridController.Initialize(this, _puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
 
         if (IsClient)
         {
@@ -52,7 +54,8 @@ public class GameController : NetworkBehaviour
             _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs);
         }
 
-        _playersDataList.OnListChanged += _playersDataList_OnListChanged;
+        _currentPlayer.OnValueChanged += CurrentPlayer_OnValueChanged;
+        _playersDataList.OnListChanged += PlayersDataList_OnListChanged;
 
         if (IsClient)
             PingReadyStatusServerRpc();
@@ -77,27 +80,39 @@ public class GameController : NetworkBehaviour
     }
 
     private void LoadGame()
-    {
-        if (IsServer)
-            _currentPlayer = Turn.Player1;
-        
-        _gridController.LoadGame(_currentPlayer);
+    {        
+        _gridController.LoadGame(_currentPlayer.Value);
 
         if (IsServer)
             _timerRoutine = StartCoroutine(TurnTimerRoutine());
     }
 
+    private void AssignPlayerIdsToClients()
+    {
+        int _playerIdCount = 0;
+        foreach (var clientId in NetworkManager.Singleton.ConnectedClientsIds)
+        {
+            Turn player = (Turn)_playerIdCount;
+            _playerIdCount++;
+            _clientPlayerIdsList.Add(new ClientPlayer(clientId, player));
+        }
+    }
+
     private void InitializePlayerData()
     {
-        for (int i = 0; i < _gameplayConfigs.numberOfPlayers; i++)
+        foreach (var clientPlayer in _clientPlayerIdsList)
         {
-            Turn turn = i == 0 ? Turn.Player1 : Turn.Player2;
-            PlayerData playerData = new PlayerData(turn, turn.ToString(), 0, _gameplayConfigs.eachTurnTimeInSecs);
+            PlayerData playerData = new PlayerData(clientPlayer.player, clientPlayer.player.ToString(), 0, _gameplayConfigs.eachTurnTimeInSecs);
             _playersDataList.Add(playerData);
         }
     }    
 
-    private void _playersDataList_OnListChanged(NetworkListEvent<PlayerData> changeEvent)
+    private void CurrentPlayer_OnValueChanged(Turn previousValue, Turn newValue)
+    {
+
+    }
+
+    private void PlayersDataList_OnListChanged(NetworkListEvent<PlayerData> changeEvent)
     {
         if (!IsClient)
             return;
@@ -113,35 +128,44 @@ public class GameController : NetworkBehaviour
 
     public void InputClickReceived(Vector3 position)
     {
-        _gridController.TrySelectingTile(position, _currentPlayer.Value, (isHexSelected) =>
-        {
-            string[] conditions = null;
-            if (isHexSelected)
-            {
-                HexData currentHex = _gridController.GetSelectedHex();
-                HexData[] neighbors = currentHex.NeighborHexes;
-                int neighborsCount = neighbors.Length;
-            
-                conditions = new string[neighborsCount + 1];
-                conditions[0] = currentHex.displayName;
-                for (int i = 1; i < conditions.Length; i++)
-                    conditions[i] = neighbors[i - 1].displayName;
-            }
-            onHexSelectedOrDeselected?.Invoke(isHexSelected, conditions);
-        });
+        if (!IsPlayerTurn(NetworkManager.Singleton.LocalClientId))
+            return;
+
+        _gridController.TrySelectingTile(position);
     }
 
-    public void ValidateMovieSelection(MovieData movieData)
+    public void OnTileSelectionComplete(bool isTileSelected)
     {
-        _gridController.ClaimHexes(movieData, _currentPlayer);
-        UpdatePlayerScores();
-        ChangePlayerTurn();
+        string[] conditions = null;
+        if (isTileSelected)
+        {
+            HexData currentHex = _gridController.GetSelectedHex();
+            HexData[] neighbors = currentHex.NeighborHexes;
+            int neighborsCount = neighbors.Length;
+
+            conditions = new string[neighborsCount + 1];
+            conditions[0] = currentHex.displayName;
+            for (int i = 1; i < conditions.Length; i++)
+                conditions[i] = neighbors[i - 1].displayName;
+        }
+        onHexSelectedOrDeselected?.Invoke(isTileSelected, conditions);
     }
 
     public void UnselectCurrentHex()
     {
-        _gridController.UnselectCurrentHex(_currentPlayer);
+        _gridController.UnselectCurrentHex(GetCurrentPlayerClientId());
+    }
+
+    public void OnTileUnselection()
+    {
         onHexSelectedOrDeselected?.Invoke(false, null);
+    }
+
+    public void ValidateMovieSelection(MovieData movieData)
+    {
+        _gridController.ClaimHexes(movieData, _currentPlayer.Value);
+        UpdatePlayerScores();
+        ChangePlayerTurn();
     }
 
     private void ChangePlayerTurn()
@@ -149,13 +173,13 @@ public class GameController : NetworkBehaviour
         UnselectCurrentHex();
 
         //Restore current player's timer
-        int playerDataIndex = GetPlayerDataIndex(_currentPlayer);
+        int playerDataIndex = GetPlayerDataIndex(_currentPlayer.Value);
         _playersDataList[playerDataIndex] = _playersDataList[playerDataIndex].UpdateTimer(_gameplayConfigs.eachTurnTimeInSecs);
 
-        if (_currentPlayer == Turn.Player1)
-            _currentPlayer = Turn.Player2;
-        else if (_currentPlayer == Turn.Player2)
-            _currentPlayer = Turn.Player1;
+        if (_currentPlayer.Value == Turn.Player1)
+            _currentPlayer.Value = Turn.Player2;
+        else if (_currentPlayer.Value == Turn.Player2)
+            _currentPlayer.Value = Turn.Player1;
 
         //Stop if timer's still running (in case when player completes his turn before time)
         if (_timerRoutine != null)
@@ -167,6 +191,14 @@ public class GameController : NetworkBehaviour
         if (!_hasGameConcluded)
             _timerRoutine = StartCoroutine(TurnTimerRoutine());
     }
+
+    public bool IsPlayerTurn(ulong clientId)
+    {
+        int index = GetClientPlayerIndex(clientId);
+        return index != -1 && _currentPlayer.Value == _clientPlayerIdsList[index].player;
+    }
+
+    public Turn GetCurrentPlayer() => _currentPlayer.Value;
 
     public NetworkList<PlayerData> GetPlayersDataList() => _playersDataList;
 
@@ -180,9 +212,29 @@ public class GameController : NetworkBehaviour
         return -1;
     }
 
+    private int GetClientPlayerIndex(ulong clientId)
+    {
+        for (int i = 0; i < _clientPlayerIdsList.Count; i++)
+        {
+            if (_clientPlayerIdsList[i].clientId == clientId) 
+                return i;
+        }
+        return -1;
+    }
+
+    private ulong GetCurrentPlayerClientId()
+    {
+        for (int i = 0; i < _clientPlayerIdsList.Count; i++)
+        {
+            if (_clientPlayerIdsList[i].player == _currentPlayer.Value)
+                return _clientPlayerIdsList[i].clientId;
+        }
+        return 0;
+    }
+
     private IEnumerator TurnTimerRoutine()
     {
-        int playerDataIndex = GetPlayerDataIndex(_currentPlayer);
+        int playerDataIndex = GetPlayerDataIndex(_currentPlayer.Value);
         while (_playersDataList[playerDataIndex].timer >= 0)
         {
             float timer = _playersDataList[playerDataIndex].timer - Time.deltaTime;
@@ -247,5 +299,22 @@ public struct PlayerData : IEquatable<PlayerData>, INetworkSerializeByMemcpy
     {
         PlayerData data = new PlayerData(this.player, this.name.ToString(), this.score, timer);
         return data;
+    }
+}
+
+public struct ClientPlayer : IEquatable<ClientPlayer>, INetworkSerializeByMemcpy
+{
+    public ulong clientId;
+    public Turn player;
+
+    public ClientPlayer(ulong cId, Turn pId)
+    {
+        clientId = cId;
+        player = pId;
+    }
+
+    public bool Equals(ClientPlayer other)
+    {
+        return clientId == other.clientId && player == other.player;
     }
 }
