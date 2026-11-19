@@ -132,10 +132,10 @@ public class HexGridData
         }
     }
 
-    public void ClaimHexes(List<int> hexes, Turn currentPlayer)
+    public void ClaimHexes(List<HexData> hexes, Turn currentPlayer)
     {
-        foreach (int hexIndex in hexes)
-            SetHexOwner(_hexDataArray[hexIndex], currentPlayer);
+        foreach (var hex in hexes)
+            SetHexOwner(hex, currentPlayer);
     }
 
     private void SetHexOwner(HexData hexData, Turn currentPlayer)

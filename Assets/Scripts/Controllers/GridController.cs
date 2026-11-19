@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
@@ -10,8 +11,8 @@ public class GridController : NetworkBehaviour
     private PuzzleGenerator _puzzleGenerator;
     private HexGridData _gridData;
 
-    public void Initialize(GameController gameController, PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, HexGridConfigs hexGridConfigs, 
-        HexTileViewConfigs hexTileViewConfigs)
+    public void Initialize(GameController gameController, PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, 
+        HexGridConfigs hexGridConfigs, HexTileViewConfigs hexTileViewConfigs)
     {
         _gameController = gameController;
 
@@ -24,6 +25,7 @@ public class GridController : NetworkBehaviour
         if (IsClient)
             _hexGridView.Initialize(hexTileViewConfigs);
     }
+
 
     public void LoadGame(Turn currentPlayer)
     {
@@ -42,6 +44,16 @@ public class GridController : NetworkBehaviour
         if (IsClient)
             _hexGridView.GenerateHexTiles(hexData);
     }
+
+
+    private NetworkHexData[] GenerateNetworkHexData(List<HexData> changedHexes)
+    {
+        NetworkHexData[] networkHexDataArray = new NetworkHexData[changedHexes.Count];
+        for (int i = 0; i < networkHexDataArray.Length; i++)
+            networkHexDataArray[i] = new NetworkHexData(changedHexes[i]);
+        return networkHexDataArray;
+    }
+
 
     public void TrySelectingTile(Vector3 pos)
     {
@@ -63,11 +75,7 @@ public class GridController : NetworkBehaviour
         NetworkHexData[] networkHexDataArray = null;
 
         if (canSelect)
-        {
-            networkHexDataArray = new NetworkHexData[changedHexes.Count];
-            for (int i = 0; i < networkHexDataArray.Length; i++)
-                networkHexDataArray[i] = new NetworkHexData(changedHexes[i]);
-        }
+            networkHexDataArray = GenerateNetworkHexData(changedHexes);
 
         TileSelectionResultClientRpc(canSelect, networkHexDataArray, RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
     }
@@ -84,29 +92,6 @@ public class GridController : NetworkBehaviour
         _gameController.OnTileSelectionComplete(status);
     }
 
-    public HexData GetSelectedHex() => _gridData.GetSelectedHex();
-
-    public void ClaimHexes(MovieData movieData, Turn currentPlayer)
-    {
-        List<int> successfulClaims = new();
-        HexData selectedHex = _gridData.GetSelectedHex();
-        if (selectedHex == null)
-            return;
-
-        if (_gridData.CanClaimHex(selectedHex, movieData, currentPlayer))
-        {
-            successfulClaims.Add(selectedHex.hexIndex);
-            foreach (var hex in selectedHex.NeighborHexes)
-            {
-                if (_gridData.CanClaimHex(hex, movieData, currentPlayer))
-                    successfulClaims.Add(hex.hexIndex);
-            }
-            _gridData.ClaimHexes(successfulClaims, currentPlayer);
-
-            if (IsClient)
-                _hexGridView.RefreshGridView(successfulClaims, currentPlayer);
-        }
-    }
 
     public void UnselectCurrentHex(ulong clientId)
     {
@@ -119,8 +104,7 @@ public class GridController : NetworkBehaviour
         HexData unselectedHex = _gridData.UnselectCurrentHex();
         if (unselectedHex != null)
         {
-            NetworkHexData[] networkHexDataArray = new NetworkHexData[1];
-            networkHexDataArray[0] = new NetworkHexData(unselectedHex);
+            NetworkHexData[] networkHexDataArray = GenerateNetworkHexData(new List<HexData>(1) { unselectedHex });
             UnselectHexClientRpc(networkHexDataArray, RpcTarget.Single(clientId, RpcTargetUse.Temp));
         }
     }
@@ -134,5 +118,40 @@ public class GridController : NetworkBehaviour
         _gameController.OnTileUnselection();
     }
 
+
+    public void ClaimHexes(MovieData movieData, Turn currentPlayer, Action onComplete)
+    {
+        List<HexData> successfulClaims = new();
+        HexData selectedHex = _gridData.GetSelectedHex();
+        if (selectedHex == null)
+            return;
+
+        NetworkHexData[] networkHexDataArray = null;
+        if (_gridData.CanClaimHex(selectedHex, movieData, currentPlayer))
+        {
+            successfulClaims.Add(selectedHex);
+            foreach (var hex in selectedHex.NeighborHexes)
+            {
+                if (_gridData.CanClaimHex(hex, movieData, currentPlayer))
+                    successfulClaims.Add(hex);
+            }
+            _gridData.ClaimHexes(successfulClaims, currentPlayer);
+
+            networkHexDataArray = GenerateNetworkHexData(successfulClaims);
+            ClaimHexesClientRpc(networkHexDataArray, currentPlayer);
+        }
+
+        onComplete.Invoke();
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void ClaimHexesClientRpc(NetworkHexData[] networkHexDataArray, Turn currentPlayer)
+    {
+        List<int> changedHexes = _gridData.UpdateHexDataModel(networkHexDataArray);
+        _hexGridView.RefreshGridView(changedHexes, currentPlayer);
+    }
+
+
+    public HexData GetSelectedHex() => _gridData.GetSelectedHex();
     public int GetPlayerScore(Turn player) => _gridData.GetPlayerScore(player);
 }

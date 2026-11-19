@@ -128,7 +128,7 @@ public class GameController : NetworkBehaviour
 
     public void InputClickReceived(Vector3 position)
     {
-        if (!IsPlayerTurn(NetworkManager.Singleton.LocalClientId))
+        if (!IsPlayerTurn(NetworkManager.Singleton.LocalClientId))      //Additional client check for network optimization
             return;
 
         _gridController.TrySelectingTile(position);
@@ -163,9 +163,22 @@ public class GameController : NetworkBehaviour
 
     public void ValidateMovieSelection(MovieData movieData)
     {
-        _gridController.ClaimHexes(movieData, _currentPlayer.Value);
-        UpdatePlayerScores();
-        ChangePlayerTurn();
+        NetworkMovieData networkMovieData = new NetworkMovieData(movieData);
+        ValidateMovieServerRpc(networkMovieData);
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void ValidateMovieServerRpc(NetworkMovieData networkMovieData, RpcParams rpcParams = default)
+    {
+        if (!IsPlayerTurn(rpcParams.Receive.SenderClientId))
+            return;
+
+        MovieData movieData = new MovieData(networkMovieData);
+        _gridController.ClaimHexes(movieData, _currentPlayer.Value, () =>
+        {
+            UpdatePlayerScores();
+            ChangePlayerTurn();
+        });
     }
 
     private void ChangePlayerTurn()
