@@ -7,20 +7,16 @@ public class PlayerView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI _score;
     [SerializeField] private TextMeshProUGUI _timer;
 
-    private PlayerData _playerData;
-
-    public void Bind(PlayerData playerData)
+    public void Initialize(PlayerData playerData)
     {
-        _playerData = playerData;
-
-        _playerName.text = _playerData.name;
-
-        Refresh();
+        _playerName.text = playerData.name.ToString();
+        
+        Refresh(playerData);
     }
 
-    public void Refresh()
+    public void Refresh(PlayerData playerData)
     {
-        _score.text = _playerData.score.ToString("D2");
-        _timer.text = $"00:{((int)Mathf.Ceil(_playerData.timer)).ToString("D2")}";
+        _score.text = playerData.score.ToString("D2");
+        _timer.text = $"00:{((int)Mathf.Ceil(playerData.timer)).ToString("D2")}";
     }
 }

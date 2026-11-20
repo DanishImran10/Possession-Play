@@ -1,73 +1,122 @@
 using System;
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 
-public class GridController : MonoBehaviour
+public class GridController : NetworkBehaviour
 {
     [SerializeField] private HexGridView _hexGridView;
 
     private PuzzleGenerator _puzzleGenerator;
     private HexGridData _gridData;
+    private int _currentlySelectedHexIndex = -1;
 
-    public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, HexGridConfigs hexGridConfigs, 
-        HexTileViewConfigs hexTileViewConfigs)
+
+    public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, 
+        HexGridConfigs hexGridConfigs, HexTileViewConfigs hexTileViewConfigs)
     {
-        _puzzleGenerator = puzzleGenerator;
+        if (IsServer)
+            _puzzleGenerator = puzzleGenerator;
 
         HexUtilities.Initialize(hexGridConfigs, moviePuzzleConfigs);
         _gridData = new HexGridData();
-        _hexGridView.Initialize(hexTileViewConfigs);
+
+        if (IsClient)
+            _hexGridView.Initialize(hexTileViewConfigs);
     }
+
 
     public void LoadGame(Turn currentPlayer)
     {
-        List<MoviePuzzleData> puzzleData = _puzzleGenerator.GeneratePuzzleData();
-        List<HexData> hexData = _gridData.GenerateHexData(puzzleData);
-        _hexGridView.GenerateHexTiles(hexData);
-    }
-
-    public bool TrySelectingTile(Vector3 pos, Turn currentPlayer)
-    {
-        int index = HexUtilities.GetHexArrayIndex(pos, out bool isValidInput);
-        if (!isValidInput)
-            return false;
-
-        bool canSelect = _gridData.TrySelectHex(index, out List<int> changedHexes);
-        if (!canSelect)
-            return false;
-
-        _hexGridView.RefreshGridView(changedHexes, currentPlayer);
-        return true;
-    }
-
-    public HexData GetSelectedHex() => _gridData.GetSelectedHex();
-
-    public void ClaimHexes(MovieData movieData, Turn currentPlayer)
-    {
-        List<int> successfulClaims = new();
-        HexData selectedHex = _gridData.GetSelectedHex();
-        if (selectedHex == null)
-            return;
-
-        if (_gridData.CanClaimHex(selectedHex, movieData, currentPlayer))
+        if (IsServer)
         {
-            successfulClaims.Add(selectedHex.hexIndex);
-            foreach (var hex in selectedHex.NeighborHexes)
-            {
-                if (_gridData.CanClaimHex(hex, movieData, currentPlayer))
-                    successfulClaims.Add(hex.hexIndex);
-            }
-            _gridData.ClaimHexes(successfulClaims, currentPlayer);
-            _hexGridView.RefreshGridView(successfulClaims, currentPlayer);
+            MoviePuzzleData[] puzzleData = _puzzleGenerator.GeneratePuzzleData();
+            StorePuzzleDataRpc(puzzleData);
         }
     }
 
-    public void UnselectCurrentHex(Turn currentPlayer)
+    [Rpc(SendTo.Everyone)]
+    private void StorePuzzleDataRpc(MoviePuzzleData[] puzzleData)
     {
-        int unselectedHexIndex = _gridData.UnselectCurrentHex();
-        if (unselectedHexIndex != - 1)
-            _hexGridView.RefreshGridView(new List<int>(){ unselectedHexIndex }, currentPlayer);
+        HexData[] hexData = _gridData.GenerateHexData(puzzleData);
+
+        if (IsClient)
+            _hexGridView.GenerateHexTiles(hexData);
     }
 
+
+    private NetworkHexData[] GenerateNetworkHexData(List<HexData> changedHexes)
+    {
+        NetworkHexData[] networkHexDataArray = new NetworkHexData[changedHexes.Count];
+        for (int i = 0; i < networkHexDataArray.Length; i++)
+            networkHexDataArray[i] = new NetworkHexData(changedHexes[i]);
+        return networkHexDataArray;
+    }
+
+
+    public bool TrySelectingTile(Vector3 position, Turn currentPlayer)
+    {
+        int index = HexUtilities.GetHexArrayIndex(position, out bool isValidInput);
+        if (!isValidInput)
+            return false;
+
+        HexData selectedHex = _gridData.GetHex(index);
+        if (selectedHex == null || selectedHex.hexOwner != HexOwner.Neutral)
+            return false;
+
+        UnselectCurrentTile(currentPlayer);
+
+        _currentlySelectedHexIndex = index;
+        _hexGridView.RefreshSelectState(_currentlySelectedHexIndex, true, currentPlayer);
+        return true;
+    }
+
+    public void UnselectCurrentTile(Turn currentPlayer)
+    {
+        if (_currentlySelectedHexIndex == -1)
+            return;
+
+        int previouslySelectedHexIndex = _currentlySelectedHexIndex;
+        _currentlySelectedHexIndex = -1;
+        
+        _hexGridView.RefreshSelectState(previouslySelectedHexIndex, false, currentPlayer);
+    }
+
+
+    public void ClaimHexes(int selectedHexIndex, MovieData movieData, Turn currentPlayer, Action onComplete)
+    {
+        HexData selectedHex = _gridData.GetHex(selectedHexIndex);
+
+        if (selectedHex == null || selectedHex.hexOwner != HexOwner.Neutral)    //Server validation
+            return;
+
+        List<HexData> successfulClaims = new();
+        NetworkHexData[] networkHexDataArray = null;
+        if (_gridData.CanClaimHex(selectedHex, movieData, currentPlayer))
+        {
+            successfulClaims.Add(selectedHex);
+            foreach (var hex in selectedHex.NeighborHexes)
+            {
+                if (_gridData.CanClaimHex(hex, movieData, currentPlayer))
+                    successfulClaims.Add(hex);
+            }
+            _gridData.ClaimHexes(successfulClaims, currentPlayer);
+
+            networkHexDataArray = GenerateNetworkHexData(successfulClaims);
+            ClaimHexesClientRpc(networkHexDataArray, currentPlayer);
+        }
+
+        onComplete.Invoke();
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void ClaimHexesClientRpc(NetworkHexData[] networkHexDataArray, Turn currentPlayer)
+    {
+        List<int> changedHexes = _gridData.UpdateHexDataModel(networkHexDataArray);
+        _hexGridView.RefreshGridView(changedHexes, currentPlayer);
+    }
+
+
+    public HexData GetSelectedHex() => _gridData.GetHex(_currentlySelectedHexIndex);
     public int GetPlayerScore(Turn player) => _gridData.GetPlayerScore(player);
 }
