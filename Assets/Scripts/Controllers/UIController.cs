@@ -1,4 +1,5 @@
 using System;
+using Unity.Netcode;
 using UnityEngine;
 
 public class UIController : MonoBehaviour
@@ -13,10 +14,11 @@ public class UIController : MonoBehaviour
         _gameController = gameController;
 
         _searchPanel.Initialize(this, searchController, posterCache, searchConfigs);
-        _scorePanel.Initialize(_gameController.GetPlayersDataArray());
+        _scorePanel.Initialize(_gameController.GetPlayersDataList());
 
         _gameController.onHexSelectedOrDeselected += SetActiveSearchPanel;
         _gameController.onTimerChange += UpdateScoreView;
+        _gameController.onScoreChange += UpdateScoreView;
     }
 
     private void SetActiveSearchPanel(bool state, string[] conditions)
@@ -28,8 +30,8 @@ public class UIController : MonoBehaviour
     }
 
     public void OnMovieClicked(MovieData data) => _gameController.ValidateMovieSelection(data);
-    public void CloseSearchPanel() => _gameController.UnselectCurrentHex();
+    public void CloseSearchPanel() => _gameController.UnselectTile();
 
 
-    private void UpdateScoreView() => _scorePanel.RefreshPlayerViews();
+    private void UpdateScoreView(NetworkList<PlayerData> playersDataList) => _scorePanel.RefreshPlayerViews(playersDataList);
 }

@@ -1,82 +1,52 @@
 using System;
 using System.Collections.Generic;
+using Unity.Netcode;
 
 public class HexGridData
 {
-    private List<HexData> _HexDataList;
-    private int _currentlySelectedHex = -1;
+    private HexData[] _hexDataArray;
 
-    public List<HexData> GenerateHexData(List<MoviePuzzleData> puzzleData)
+    public HexData[] GenerateHexData(MoviePuzzleData[] puzzleData)
     {
-        _HexDataList = new List<HexData>(puzzleData.Count);
+        _hexDataArray = new HexData[puzzleData.Length];
 
-        for (int i = 0; i < puzzleData.Count; i++)
+        for (int i = 0; i < puzzleData.Length; i++)
         {
             var cell = puzzleData[i];
             var hexData = new HexData(cell.category, cell.conditionId, cell.displayName, i);
-            _HexDataList.Add(hexData);
+            _hexDataArray[i] = hexData;
         }
 
         EstablishNeighbors();
-        return _HexDataList;
+        return _hexDataArray;
     }
 
     private void EstablishNeighbors()
     {
-        for (int i = 0; i < _HexDataList.Count; i++)
+        for (int i = 0; i < _hexDataArray.Length; i++)
         {
             List<int> neighborIndices = HexUtilities.FindNeighbors(i);
 
-            _HexDataList[i].NeighborHexes = new HexData[neighborIndices.Count];
+            _hexDataArray[i].NeighborHexes = new HexData[neighborIndices.Count];
             for (int j = 0; j < neighborIndices.Count; j++)
-                _HexDataList[i].NeighborHexes[j] = _HexDataList[neighborIndices[j]];
+                _hexDataArray[i].NeighborHexes[j] = _hexDataArray[neighborIndices[j]];
         }
     }
 
-    public HexData GetSelectedHex()
+    //Called by clients to sync their model's state with the server
+    public List<int> UpdateHexDataModel(NetworkHexData[] networkHexDataArray)
     {
-        if (_currentlySelectedHex != -1)
-            return _HexDataList[_currentlySelectedHex];
-        return null;
-    }
-
-    public bool TrySelectHex(int index, out List<int> changedHexes)
-    {
-        if (_HexDataList[index].hexOwner != HexOwner.Neutral)
+        List<int> updatedHexIndices = new List<int>(networkHexDataArray.Length);
+        for (int i = 0; i < networkHexDataArray.Length; i++)
         {
-            changedHexes = null;
-            return false;
+            int hexIndex = networkHexDataArray[i].hexIndex;
+            _hexDataArray[hexIndex].hexOwner = networkHexDataArray[i].hexOwner;
+            updatedHexIndices.Add(hexIndex);
         }
-
-        changedHexes = new();
-
-        int unselectedHexIndex = UnselectHex();
-        if (unselectedHexIndex != -1)
-            changedHexes.Add(unselectedHexIndex);
-
-        _currentlySelectedHex = index;
-        GetSelectedHex().isSelected = true;
-        changedHexes.Add(_currentlySelectedHex);
-        return true;
+        return updatedHexIndices;
     }
 
-    private int UnselectHex()
-    {
-        int hexIndex = -1;
-        if (_currentlySelectedHex != -1)
-        {
-            hexIndex = _currentlySelectedHex;
-            GetSelectedHex().isSelected = false;
-            _currentlySelectedHex = -1;
-        }
-        return hexIndex;
-    }
-
-    public int UnselectCurrentHex()
-    {
-        int unselectHexIndex = UnselectHex();
-        return unselectHexIndex;
-    }
+    public HexData GetHex(int index) => index >= 0 && index < _hexDataArray.Length ? _hexDataArray[index] : null;
 
     public bool CanClaimHex(HexData hex, MovieData movieData, Turn currentPlayer)
     {
@@ -114,10 +84,10 @@ public class HexGridData
         }
     }
 
-    public void ClaimHexes(List<int> hexes, Turn currentPlayer)
+    public void ClaimHexes(List<HexData> hexes, Turn currentPlayer)
     {
-        foreach (int hexIndex in hexes)
-            SetHexOwner(_HexDataList[hexIndex], currentPlayer);
+        foreach (var hex in hexes)
+            SetHexOwner(hex, currentPlayer);
     }
 
     private void SetHexOwner(HexData hexData, Turn currentPlayer)
@@ -128,7 +98,7 @@ public class HexGridData
     public int GetPlayerScore(Turn player)
     {
         int score = 0;
-        foreach (var hex in _HexDataList)
+        foreach (var hex in _hexDataArray)
         {
             if (hex.hexOwner.ToString() == player.ToString())
                 score++;
@@ -143,7 +113,6 @@ public class HexData
     public int conditionId;
     public string displayName;
     public int hexIndex;
-    public bool isSelected;
     public HexOwner hexOwner;
     public HexData[] NeighborHexes;
 
@@ -153,9 +122,20 @@ public class HexData
         conditionId = _conditionId;
         displayName = _displayName;
         hexIndex = _hexIndex;
-        isSelected = false;
         hexOwner = HexOwner.Neutral;
         NeighborHexes = null;
+    }
+}
+
+public struct NetworkHexData : INetworkSerializeByMemcpy
+{
+    public int hexIndex;
+    public HexOwner hexOwner;
+
+    public NetworkHexData(HexData hexData)
+    {
+        hexIndex = hexData.hexIndex;
+        hexOwner = hexData.hexOwner;
     }
 }
 

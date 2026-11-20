@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
-using UnityEngine;
+using Unity.Netcode;
+using Random = UnityEngine.Random;
 
 public class PuzzleGenerator
 {
@@ -12,10 +14,11 @@ public class PuzzleGenerator
         _puzzleConfigs = moviePuzzleConfigs;
     }
 
-    public List<MoviePuzzleData> GeneratePuzzleData()
+    public MoviePuzzleData[] GeneratePuzzleData()
     {
-        List<MoviePuzzleData> puzzleData = new List<MoviePuzzleData>(_puzzleConfigs.GetGridSize());
+        MoviePuzzleData[] puzzleData = new MoviePuzzleData[_puzzleConfigs.GetGridSize()];
 
+        int puzzleDataIndex = 0;
         foreach (var element in _puzzleConfigs.CategoryInfoArray)
         {
             List<int> randomIndices = GenerateUniqueRandomIndices(element);
@@ -25,11 +28,12 @@ public class PuzzleGenerator
                 var dataByCategory = _dataConfigs.GetDataByCategory(element.category);
                 var entry = dataByCategory.data[randomIndices[i]];
                 var cell = new MoviePuzzleData(dataByCategory.category, entry.Id, entry.Name);
-                puzzleData.Add(cell);
+                puzzleData[puzzleDataIndex] = cell;
+                puzzleDataIndex++;
             }
         }
         
-        ShufflePuzzleList(puzzleData);
+        ShufflePuzzleArray(puzzleData);
         return puzzleData;
     }
 
@@ -57,11 +61,11 @@ public class PuzzleGenerator
         return randomIndices;
     }
 
-    private bool ShufflePuzzleList(List<MoviePuzzleData> puzzleData)
+    private bool ShufflePuzzleArray(MoviePuzzleData[] puzzleData)
     {
-        int count = puzzleData.Count;
+        int count = puzzleData.Length;
 
-        MoviePuzzleData[] originalData = puzzleData.ToArray();
+        MoviePuzzleData[] originalData = puzzleData;
         MoviePuzzleData[] shuffledData = new MoviePuzzleData[count];
 
         // Tracks which original item is assigned to each grid position.
@@ -155,8 +159,7 @@ public class PuzzleGenerator
             return false;
 
         // Only modify the original list after finding a valid arrangement.
-        puzzleData.Clear();
-        puzzleData.AddRange(shuffledData);
+        Array.Copy(puzzleData, shuffledData, count);
 
         return true;
     }
@@ -173,16 +176,25 @@ public class PuzzleGenerator
 }
 
 
-public class MoviePuzzleData
+public class MoviePuzzleData : INetworkSerializable
 {
     public MovieCategory category;
     public int conditionId;
     public string displayName;
+
+    public MoviePuzzleData() { }
 
     public MoviePuzzleData(MovieCategory _category, int _conditionId, string _displayName)
     {
         category = _category;
         conditionId = _conditionId;
         displayName = _displayName;
+    }
+
+    public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+    {
+        serializer.SerializeValue(ref category);
+        serializer.SerializeValue(ref conditionId);
+        serializer.SerializeValue(ref displayName);
     }
 }

@@ -1,18 +1,19 @@
+using Unity.Netcode;
 using UnityEngine;
 
 public class ScorePanel : MonoBehaviour
 {
     [SerializeField] private PlayerView[] _playerViewsArray;
 
-    public void Initialize(PlayerData[] playerDataArray)
+    public void Initialize(NetworkList<PlayerData> playerDataList)
     {
-        for (int i = 0; i < playerDataArray.Length; i++)
-            _playerViewsArray[i].Bind(playerDataArray[i]);
+        for (int i = 0; i < playerDataList.Count; i++)
+            _playerViewsArray[i].Initialize(playerDataList[i]);
     }
 
-    public void RefreshPlayerViews()
+    public void RefreshPlayerViews(NetworkList<PlayerData> playerDataList)
     {
-        foreach (var playerView in _playerViewsArray)
-            playerView.Refresh();
+        for (int i = 0; i < playerDataList.Count; i++)
+            _playerViewsArray[i].Refresh(playerDataList[i]);
     }
 }

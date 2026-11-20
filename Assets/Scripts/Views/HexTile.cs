@@ -56,7 +56,15 @@ public class HexTile : MonoBehaviour
         foreach (var subHeadingText in _subHeadingTexts)
             subHeadingText.text = text;
 
-        _hexOutline.enabled = _hexData.isSelected;
+        _hexOutline.enabled = false;
+    }
+
+    public void RefreshState(bool status, Turn currentPlayer)
+    {
+        if (status)
+            _hexOutline.OutlineColor = _tileConfigs.GetPlayerColors(currentPlayer).playerTileOutlineColor;
+
+        _hexOutline.enabled = status;
     }
 
     public void Refresh(Turn currentPlayer)
@@ -68,11 +76,6 @@ public class HexTile : MonoBehaviour
                 SetTileColor(_tileConfigs.GetPlayerColors(currentPlayer).playerTileColor);
             });
         }
-     
-        if (_hexData.isSelected)
-            _hexOutline.OutlineColor = _tileConfigs.GetPlayerColors(currentPlayer).playerTileOutlineColor;
-
-        Render();
     }
 
     private void SetTileColor(Color color)
