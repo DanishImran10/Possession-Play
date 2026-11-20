@@ -159,7 +159,7 @@ public class PuzzleGenerator
             return false;
 
         // Only modify the original list after finding a valid arrangement.
-        Array.Copy(puzzleData, shuffledData, count);
+        Array.Copy(shuffledData, puzzleData, count);
 
         return true;
     }
