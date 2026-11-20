@@ -30,7 +30,7 @@ public class UIController : MonoBehaviour
     }
 
     public void OnMovieClicked(MovieData data) => _gameController.ValidateMovieSelection(data);
-    public void CloseSearchPanel() => _gameController.UnselectCurrentHex();
+    public void CloseSearchPanel() => _gameController.UnselectTile();
 
 
     private void UpdateScoreView(NetworkList<PlayerData> playersDataList) => _scorePanel.RefreshPlayerViews(playersDataList);

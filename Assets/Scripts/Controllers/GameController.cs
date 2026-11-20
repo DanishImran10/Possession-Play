@@ -44,7 +44,7 @@ public class GameController : NetworkBehaviour
         }
 
         _tMDBClient = new TMDBClient(_accessToken);
-        _gridController.Initialize(this, _puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
+        _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
 
         if (IsClient)
         {
@@ -109,7 +109,12 @@ public class GameController : NetworkBehaviour
 
     private void CurrentPlayer_OnValueChanged(Turn previousValue, Turn newValue)
     {
+        if (!IsClient)
+            return;
 
+        //If local client's turn just ended
+        if (_clientPlayerIdsList[GetClientPlayerIndex(NetworkManager.Singleton.LocalClientId)].player == previousValue)
+            UnselectCurrentTile(previousValue);
     }
 
     private void PlayersDataList_OnListChanged(NetworkListEvent<PlayerData> changeEvent)
@@ -128,14 +133,11 @@ public class GameController : NetworkBehaviour
 
     public void InputClickReceived(Vector3 position)
     {
-        if (!IsPlayerTurn(NetworkManager.Singleton.LocalClientId))      //Additional client check for network optimization
+        if (!IsPlayerTurn(NetworkManager.Singleton.LocalClientId))      //Client-side validation (weak security)
             return;
 
-        _gridController.TrySelectingTile(position);
-    }
-
-    public void OnTileSelectionComplete(bool isTileSelected)
-    {
+        bool isTileSelected = _gridController.TrySelectingTile(position, _currentPlayer.Value);
+        
         string[] conditions = null;
         if (isTileSelected)
         {
@@ -148,33 +150,31 @@ public class GameController : NetworkBehaviour
             for (int i = 1; i < conditions.Length; i++)
                 conditions[i] = neighbors[i - 1].displayName;
         }
+
         onHexSelectedOrDeselected?.Invoke(isTileSelected, conditions);
     }
 
-    public void UnselectCurrentHex()
+    private void UnselectCurrentTile(Turn player)
     {
-        _gridController.UnselectCurrentHex(GetCurrentPlayerClientId());
-    }
-
-    public void OnTileUnselection()
-    {
+        _gridController.UnselectCurrentTile(player);
         onHexSelectedOrDeselected?.Invoke(false, null);
     }
 
     public void ValidateMovieSelection(MovieData movieData)
     {
+        int selectedHexIndex = _gridController.GetSelectedHex().hexIndex;
         NetworkMovieData networkMovieData = new NetworkMovieData(movieData);
-        ValidateMovieServerRpc(networkMovieData);
+        ValidateMovieServerRpc(selectedHexIndex, networkMovieData);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void ValidateMovieServerRpc(NetworkMovieData networkMovieData, RpcParams rpcParams = default)
+    private void ValidateMovieServerRpc(int selectedHexIndex, NetworkMovieData networkMovieData, RpcParams rpcParams = default)
     {
         if (!IsPlayerTurn(rpcParams.Receive.SenderClientId))
             return;
 
         MovieData movieData = new MovieData(networkMovieData);
-        _gridController.ClaimHexes(movieData, _currentPlayer.Value, () =>
+        _gridController.ClaimHexes(selectedHexIndex, movieData, _currentPlayer.Value, () =>
         {
             UpdatePlayerScores();
             ChangePlayerTurn();
@@ -183,8 +183,6 @@ public class GameController : NetworkBehaviour
 
     private void ChangePlayerTurn()
     {
-        UnselectCurrentHex();
-
         //Restore current player's timer
         int playerDataIndex = GetPlayerDataIndex(_currentPlayer.Value);
         _playersDataList[playerDataIndex] = _playersDataList[playerDataIndex].UpdateTimer(_gameplayConfigs.eachTurnTimeInSecs);
@@ -273,6 +271,8 @@ public class GameController : NetworkBehaviour
         if (totalScore == _moviePuzzleConfigs.GetGridSize())
             _hasGameConcluded = true;
     }
+
+    public void UnselectTile() => UnselectCurrentTile(_currentPlayer.Value);
 }
 
 public enum Turn

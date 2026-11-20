@@ -25,6 +25,11 @@ public class HexGridView : MonoBehaviour
         }
     }
 
+    public void RefreshSelectState(int index, bool status, Turn currentPlayer)
+    {
+        _hexTilesArray[index].RefreshState(status, currentPlayer);
+    }
+
     public void RefreshGridView(List<int> hexes, Turn currentPlayer)
     {
         if (hexes != null)

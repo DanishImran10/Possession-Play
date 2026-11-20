@@ -7,15 +7,14 @@ public class GridController : NetworkBehaviour
 {
     [SerializeField] private HexGridView _hexGridView;
 
-    private GameController _gameController;
     private PuzzleGenerator _puzzleGenerator;
     private HexGridData _gridData;
+    private int _currentlySelectedHexIndex = -1;
 
-    public void Initialize(GameController gameController, PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, 
+
+    public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, 
         HexGridConfigs hexGridConfigs, HexTileViewConfigs hexTileViewConfigs)
     {
-        _gameController = gameController;
-
         if (IsServer)
             _puzzleGenerator = puzzleGenerator;
 
@@ -55,77 +54,43 @@ public class GridController : NetworkBehaviour
     }
 
 
-    public void TrySelectingTile(Vector3 pos)
+    public bool TrySelectingTile(Vector3 position, Turn currentPlayer)
     {
-        int index = HexUtilities.GetHexArrayIndex(pos, out bool isValidInput);
+        int index = HexUtilities.GetHexArrayIndex(position, out bool isValidInput);
         if (!isValidInput)
+            return false;
+
+        HexData selectedHex = _gridData.GetHex(index);
+        if (selectedHex == null || selectedHex.hexOwner != HexOwner.Neutral)
+            return false;
+
+        UnselectCurrentTile(currentPlayer);
+
+        _currentlySelectedHexIndex = index;
+        _hexGridView.RefreshSelectState(_currentlySelectedHexIndex, true, currentPlayer);
+        return true;
+    }
+
+    public void UnselectCurrentTile(Turn currentPlayer)
+    {
+        if (_currentlySelectedHexIndex == -1)
             return;
 
-        SelectTileServerRpc(index);
+        int previouslySelectedHexIndex = _currentlySelectedHexIndex;
+        _currentlySelectedHexIndex = -1;
+        
+        _hexGridView.RefreshSelectState(previouslySelectedHexIndex, false, currentPlayer);
     }
 
-    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void SelectTileServerRpc(int index, RpcParams rpcParams = default)
+
+    public void ClaimHexes(int selectedHexIndex, MovieData movieData, Turn currentPlayer, Action onComplete)
     {
-        if (!_gameController.IsPlayerTurn(rpcParams.Receive.SenderClientId))
+        HexData selectedHex = _gridData.GetHex(selectedHexIndex);
+
+        if (selectedHex == null || selectedHex.hexOwner != HexOwner.Neutral)    //Server validation
             return;
 
-        bool canSelect = _gridData.TrySelectHex(index, out List<HexData> changedHexes);
-
-        NetworkHexData[] networkHexDataArray = null;
-
-        if (canSelect)
-            networkHexDataArray = GenerateNetworkHexData(changedHexes);
-
-        TileSelectionResultClientRpc(canSelect, networkHexDataArray, RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
-    }
-
-    [Rpc(SendTo.SpecifiedInParams)]
-    private void TileSelectionResultClientRpc(bool status, NetworkHexData[] networkHexDataArray, RpcParams rpcParams)
-    {
-        if (status)
-        {
-            List<int> updatedHexIndices = _gridData.UpdateHexDataModel(networkHexDataArray);
-            _hexGridView.RefreshGridView(updatedHexIndices, _gameController.GetCurrentPlayer());
-        }
-
-        _gameController.OnTileSelectionComplete(status);
-    }
-
-
-    public void UnselectCurrentHex(ulong clientId)
-    {
-        UnselectCurrentHexServerRpc(clientId);
-    }
-
-    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void UnselectCurrentHexServerRpc(ulong clientId)
-    {
-        HexData unselectedHex = _gridData.UnselectCurrentHex();
-        if (unselectedHex != null)
-        {
-            NetworkHexData[] networkHexDataArray = GenerateNetworkHexData(new List<HexData>(1) { unselectedHex });
-            UnselectHexClientRpc(networkHexDataArray, RpcTarget.Single(clientId, RpcTargetUse.Temp));
-        }
-    }
-
-    [Rpc(SendTo.SpecifiedInParams)]
-    private void UnselectHexClientRpc(NetworkHexData[] networkHexDataArray, RpcParams rpcParams)
-    {
-        List<int> changedHexes = _gridData.UpdateHexDataModel(networkHexDataArray);
-        _hexGridView.RefreshGridView(changedHexes, _gameController.GetCurrentPlayer());
-
-        _gameController.OnTileUnselection();
-    }
-
-
-    public void ClaimHexes(MovieData movieData, Turn currentPlayer, Action onComplete)
-    {
         List<HexData> successfulClaims = new();
-        HexData selectedHex = _gridData.GetSelectedHex();
-        if (selectedHex == null)
-            return;
-
         NetworkHexData[] networkHexDataArray = null;
         if (_gridData.CanClaimHex(selectedHex, movieData, currentPlayer))
         {
@@ -152,6 +117,6 @@ public class GridController : NetworkBehaviour
     }
 
 
-    public HexData GetSelectedHex() => _gridData.GetSelectedHex();
+    public HexData GetSelectedHex() => _gridData.GetHex(_currentlySelectedHexIndex);
     public int GetPlayerScore(Turn player) => _gridData.GetPlayerScore(player);
 }
