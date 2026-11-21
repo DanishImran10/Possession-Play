@@ -13,16 +13,21 @@ public class GridController : NetworkBehaviour
 
 
     public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, 
-        HexGridConfigs hexGridConfigs, HexTileViewConfigs hexTileViewConfigs)
+        HexGridConfigs hexGridConfigs, HexTileViewConfigs hexTileViewConfigs, MovieDataConfigs movieDataConfigs)
     {
         if (IsServer)
             _puzzleGenerator = puzzleGenerator;
 
         HexUtilities.Initialize(hexGridConfigs, moviePuzzleConfigs);
+
         _gridData = new HexGridData();
 
         if (IsClient)
+        {
+            SpriteResolver.Initialize(movieDataConfigs);
+
             _hexGridView.Initialize(hexTileViewConfigs);
+        }
     }
 
 

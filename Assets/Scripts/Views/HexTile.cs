@@ -2,11 +2,13 @@ using DG.Tweening;
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class HexTile : MonoBehaviour
 {
     private static readonly int ColorProperty = Shader.PropertyToID("_BaseColor");
 
+    [SerializeField] private Image[] _images;
     [SerializeField] private TextMeshProUGUI[] _displayTexts;
     [SerializeField] private TextMeshProUGUI[] _subHeadingTexts;
     [SerializeField] private Outline _hexOutline;
@@ -32,6 +34,15 @@ public class HexTile : MonoBehaviour
 
     private void Render()
     {
+        bool hasSprite = SpriteResolver.TryGetSprite((_hexData.category, _hexData.conditionId), out Sprite sprite);
+        foreach (var image in _images)
+        {
+            if (hasSprite)
+                image.sprite = sprite;
+            else
+                image.color = new Color(0, 0, 0, 0);
+        }
+
         foreach (var displayText in _displayTexts)
             displayText.text = _hexData.displayName;
 
