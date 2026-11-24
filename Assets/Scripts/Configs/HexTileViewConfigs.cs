@@ -6,7 +6,11 @@ public class HexTileViewConfigs : ScriptableObject
 {
     public PlayerColors[] PlayerColorsArray;
 
-    [Header("Animation")]
+    [Header("Layout")]
+    public float verticalSpacingWithPortrait;
+    public float verticalSpacingWithoutPortrait;
+
+    [Header("Tile Animation")]
     public float duration;
     public Ease firstHalfEase;
     public Ease secondHalfEase;

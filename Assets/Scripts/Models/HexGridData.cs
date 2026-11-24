@@ -111,16 +111,16 @@ public class HexData
 {
     public MovieCategory category;
     public int conditionId;
-    public string displayName;
+    public string name;
     public int hexIndex;
     public HexOwner hexOwner;
     public HexData[] NeighborHexes;
 
-    public HexData(MovieCategory _category, int _conditionId, string _displayName, int _hexIndex)
+    public HexData(MovieCategory _category, int _conditionId, string _name, int _hexIndex)
     {
         category = _category;
         conditionId = _conditionId;
-        displayName = _displayName;
+        name = _name;
         hexIndex = _hexIndex;
         hexOwner = HexOwner.Neutral;
         NeighborHexes = null;

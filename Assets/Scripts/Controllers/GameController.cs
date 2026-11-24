@@ -146,9 +146,9 @@ public class GameController : NetworkBehaviour
             int neighborsCount = neighbors.Length;
 
             conditions = new string[neighborsCount + 1];
-            conditions[0] = currentHex.displayName;
+            conditions[0] = currentHex.name;
             for (int i = 1; i < conditions.Length; i++)
-                conditions[i] = neighbors[i - 1].displayName;
+                conditions[i] = neighbors[i - 1].name;
         }
 
         onHexSelectedOrDeselected?.Invoke(isTileSelected, conditions);

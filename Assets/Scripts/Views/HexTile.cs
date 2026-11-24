@@ -8,9 +8,10 @@ public class HexTile : MonoBehaviour
 {
     private static readonly int ColorProperty = Shader.PropertyToID("_BaseColor");
 
-    [SerializeField] private Image[] _images;
+    [SerializeField] private VerticalLayoutGroup[] _layouts;
+    [SerializeField] private TextMeshProUGUI[] _headingTexts;
+    [SerializeField] private Image[] _portraits;
     [SerializeField] private TextMeshProUGUI[] _displayTexts;
-    [SerializeField] private TextMeshProUGUI[] _subHeadingTexts;
     [SerializeField] private Outline _hexOutline;
     [SerializeField] private Renderer _renderer;
 
@@ -34,38 +35,51 @@ public class HexTile : MonoBehaviour
 
     private void Render()
     {
-        bool hasSprite = SpriteResolver.TryGetSprite((_hexData.category, _hexData.conditionId), out Sprite sprite);
-        foreach (var image in _images)
+        bool hasPortrait = _hexData.category == MovieCategory.Actor || _hexData.category == MovieCategory.Director;
+
+        foreach (var layout in _layouts)
+            layout.spacing = hasPortrait ? _tileConfigs.verticalSpacingWithPortrait : _tileConfigs.verticalSpacingWithoutPortrait;
+
+        foreach (var portrait in _portraits)
+            portrait.gameObject.SetActive(hasPortrait);
+
+        if (hasPortrait)
         {
-            if (hasSprite)
-                image.sprite = sprite;
-            else
-                image.color = new Color(0, 0, 0, 0);
+            bool hasSprite = SpriteResolver.TryGetSprite((_hexData.category, _hexData.conditionId), out Sprite sprite);
+            foreach (var portrait in _portraits)
+            {
+                if (hasSprite)
+                    portrait.sprite = sprite;
+                else
+                    portrait.color = new Color(0, 0, 0, 0);
+            }
         }
 
-        foreach (var displayText in _displayTexts)
-            displayText.text = _hexData.displayName;
 
-        string text;
+        string categoryText;
         switch (_hexData.category)
         {
             default:
             case MovieCategory.Actor:
-                text = "ACTOR";
+                categoryText = "ACTOR";
                 break;
             case MovieCategory.Director:
-                text = "DIRECTOR";
+                categoryText = "DIRECTOR";
                 break;
             case MovieCategory.Genre:
-                text = "GENRE";
+                categoryText = "GENRE";
                 break;
             case MovieCategory.ReleaseDecade:
-                text = "RELEASED IN";
+                categoryText = "RELEASED IN";
                 break;
         }
 
-        foreach (var subHeadingText in _subHeadingTexts)
-            subHeadingText.text = text;
+        foreach (var subHeadingText in _headingTexts)
+            subHeadingText.text = categoryText;
+
+        foreach (var displayText in _displayTexts)
+            displayText.text = _hexData.name;
+
 
         _hexOutline.enabled = false;
     }
