@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Unity Web Player | Possession Play</title>
+
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+
+    <style>
+        html, body {
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #231F20;
+        }
+
+        #unity-container {
+            position: fixed;
+
+            width: min(100vw, 56.25vh);
+            height: min(100vh, 177.7778vw);
+
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        #unity-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #231F20;
+        }
+
+        #unity-loading-bar {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+        }
+
+        #unity-logo {
+            width: 154px;
+            height: 130px;
+            background: url('TemplateData/unity-logo-dark.png') no-repeat center;
+        }
+
+        #unity-progress-bar-empty {
+            width: 141px;
+            height: 18px;
+            margin-top: 10px;
+            margin-left: 6.5px;
+            background: url('TemplateData/progress-bar-empty-dark.png') no-repeat center;
+        }
+
+        #unity-progress-bar-full {
+            width: 0%;
+            height: 18px;
+            margin-top: 10px;
+            background: url('TemplateData/progress-bar-full-dark.png') no-repeat center;
+        }
+
+        #unity-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 5px;
+            box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        #unity-logo-title-footer {
+            display: none;
+        }
+
+        #unity-build-title {
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+
+        #unity-fullscreen-button {
+            cursor: pointer;
+            width: 38px;
+            height: 38px;
+            background: url('TemplateData/fullscreen-button.png') no-repeat center;
+        }
+
+        #unity-warning {
+            position: absolute;
+            left: 50%;
+            top: 5%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 10px;
+            display: none;
+            z-index: 10;
+            width: max-content;
+            max-width: 90%;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="unity-container">
+
+        <canvas
+            id="unity-canvas"
+            width="1080"
+            height="1920"
+            tabindex="-1">
+        </canvas>
+
+        <div id="unity-loading-bar">
+            <div id="unity-logo"></div>
+
+            <div id="unity-progress-bar-empty">
+                <div id="unity-progress-bar-full"></div>
+            </div>
+        </div>
+
+        <div id="unity-warning"></div>
+
+        <div id="unity-footer">
+            <div id="unity-logo-title-footer"></div>
+            <div id="unity-fullscreen-button"></div>
+            <div id="unity-build-title">Possession Play</div>
+        </div>
+
+    </div>
+
+    <script>
+        var canvas = document.querySelector("#unity-canvas");
+
+        // Display Unity warnings and errors.
+        function unityShowBanner(msg, type) {
+            var warningBanner =
+                document.querySelector("#unity-warning");
+
+            function updateBannerVisibility() {
+                warningBanner.style.display =
+                    warningBanner.children.length ? "block" : "none";
+            }
+
+            var div = document.createElement("div");
+            div.innerHTML = msg;
+
+            warningBanner.appendChild(div);
+
+            if (type === "error") {
+                div.style = "background: red; padding: 10px;";
+            }
+            else {
+                if (type === "warning") {
+                    div.style = "background: yellow; padding: 10px;";
+                }
+
+                setTimeout(function () {
+                    if (div.parentNode === warningBanner) {
+                        warningBanner.removeChild(div);
+                        updateBannerVisibility();
+                    }
+
+                    updateBannerVisibility();
+                }, 5000);
+            }
+
+            updateBannerVisibility();
+        }
+
+        // Unity build configuration.
+        var buildUrl = "Build";
+
+        var loaderUrl = buildUrl + "/web.loader.js";
+
+        var config = {
+            arguments: [],
+            dataUrl: buildUrl + "/web.data",
+            frameworkUrl: buildUrl + "/web.framework.js",
+            codeUrl: buildUrl + "/web.wasm",
+
+            streamingAssetsUrl: "StreamingAssets",
+
+            companyName: "DefaultCompany",
+            productName: "Possession Play",
+            productVersion: "0.1.0",
+
+            showBanner: unityShowBanner,
+
+            devicePixelRatio: 3
+        };
+
+        // Make the canvas responsive.
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+
+        document.querySelector("#unity-loading-bar").style.display =
+            "block";
+
+        // Load Unity.
+        var script = document.createElement("script");
+
+        script.src = loaderUrl;
+
+        script.onload = () => {
+
+            createUnityInstance(
+                canvas,
+                config,
+
+                (progress) => {
+                    document.querySelector(
+                        "#unity-progress-bar-full"
+                    ).style.width = (100 * progress) + "%";
+                }
+
+            ).then((unityInstance) => {
+
+                // Hide loading screen.
+                document.querySelector(
+                    "#unity-loading-bar"
+                ).style.display = "none";
+
+                // Fullscreen functionality.
+                document.querySelector(
+                    "#unity-fullscreen-button"
+                ).onclick = () => {
+                    unityInstance.SetFullscreen(1);
+                };
+
+                // Unload functionality.
+                var quit = document.createElement("button");
+
+                quit.style =
+                    "margin-left: 5px; background-color: lightgray; " +
+                    "border: none; padding: 5px; cursor: pointer;";
+
+                quit.innerHTML = "Unload";
+
+                document.querySelector(
+                    "#unity-build-title"
+                ).appendChild(quit);
+
+                quit.onclick = () => {
+
+                    unityInstance.Quit().then(() => {
+
+                        document.querySelector(
+                            "#unity-container"
+                        ).remove();
+
+                        canvas = null;
+
+                        script.remove();
+                        script = null;
+
+                    });
+
+                };
+
+            }).catch((message) => {
+
+                alert(message);
+
+            });
+
+        };
+
+        document.body.appendChild(script);
+
+    </script>
+
+</body>
+</html>
