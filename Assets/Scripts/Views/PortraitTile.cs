@@ -24,10 +24,25 @@ public class PortraitTile : HexTile
         }
 
         foreach (var subHeadingText in _headingTexts)
+        {
             subHeadingText.text = GetCategoryText(_hexData.category);
+            subHeadingText.color = _tileConfigs.defaultTileTextColor;
+        }
 
         foreach (var displayText in _displayTexts)
+        {
             displayText.text = GetNameToDisplay(_hexData.name);
+            displayText.color = _tileConfigs.defaultTileTextColor;
+        }
+    }
+
+    protected override void OnTileAnimationComplete()
+    {
+        foreach (var subHeadingText in _headingTexts)
+            subHeadingText.color = _tileConfigs.claimedTileTextColor;
+
+        foreach (var displayText in _displayTexts)
+            displayText.color = _tileConfigs.claimedTileTextColor;
     }
 
     private string GetNameToDisplay(string fullName)

@@ -70,6 +70,7 @@ public abstract class HexTile : MonoBehaviour
             PlayTileClaimedAnimation(() =>
             {
                 SetTileColor(_tileConfigs.GetPlayerColors(currentPlayer).playerTileColor);
+                OnTileAnimationComplete();
             });
         }
     }
@@ -112,4 +113,6 @@ public abstract class HexTile : MonoBehaviour
             DOVirtual.Float(midAngle, endAngle, _tileConfigs.duration / 2, ApplyAngle)
                 .SetEase(_tileConfigs.secondHalfEase));
     }
+
+    protected abstract void OnTileAnimationComplete();
 }
