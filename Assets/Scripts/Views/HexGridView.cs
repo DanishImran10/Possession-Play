@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class HexGridView : MonoBehaviour
 {
-    [SerializeField] private HexTile _hexTilePrefab;
+    [SerializeField] private HexTilePrefab[] _hexTilePrefabsArray;
 
     private HexTile[] _hexTilesArray;
     private HexTileViewConfigs _tileConfigs;
@@ -18,8 +18,9 @@ public class HexGridView : MonoBehaviour
         _hexTilesArray = new HexTile[HexDataArray.Length];
         for (int i = 0; i < HexDataArray.Length; i++)
         {
-            HexTile tile = Instantiate(_hexTilePrefab, transform);
-            tile.Bind(HexDataArray[i], _tileConfigs);
+            HexData data = HexDataArray[i];
+            HexTile tile = Instantiate(GetPrefab(data.category), transform);
+            tile.Bind(data, _tileConfigs);
             tile.transform.position = HexUtilities.GetHexGridPosition(i);
             _hexTilesArray[i] = tile;
         }
@@ -38,4 +39,35 @@ public class HexGridView : MonoBehaviour
                 _hexTilesArray[ind].Refresh(currentPlayer);
         }
     }
+
+    private HexTile GetPrefab(MovieCategory category) => GetTilePrefabByCategory(category).tilePrefab;
+
+    private HexTilePrefab GetTilePrefabByCategory(MovieCategory category)
+    {
+        bool hasPortrait = category == MovieCategory.Actor || category == MovieCategory.Director;
+        return hasPortrait ? GetTilePrefabByType(TileType.Portrait) : GetTilePrefabByType(TileType.Simple);
+    }
+
+    private HexTilePrefab GetTilePrefabByType(TileType tileType)
+    {
+        foreach (var prefab in _hexTilePrefabsArray)
+        {
+            if (prefab.tileType == tileType)
+                return prefab;
+        }
+        return null;
+    }
+}
+
+[System.Serializable]
+public class HexTilePrefab
+{
+    public TileType tileType;
+    public HexTile tilePrefab;
+}
+
+public enum TileType
+{
+    Simple,
+    Portrait,
 }

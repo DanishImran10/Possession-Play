@@ -1983,7 +1983,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d802ef90eacbcfd4fa17dcd210174e0f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _hexTilePrefab: {fileID: 7950786165814272647, guid: f599b07a71ff20340b69b94f679f7ebc, type: 3}
+  _hexTilePrefabsArray:
+  - tileType: 0
+    tilePrefab: {fileID: 3707743548223303391, guid: 0404ad20b9c11bb469f84a16701c8328, type: 3}
+  - tileType: 1
+    tilePrefab: {fileID: 2138237439413313833, guid: b9fea9fe3bf07c84ba6cac14b209d9bd, type: 3}
 --- !u!4 &1614480324
 Transform:
   m_ObjectHideFlags: 0

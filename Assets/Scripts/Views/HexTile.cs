@@ -4,23 +4,19 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class HexTile : MonoBehaviour
+public abstract class HexTile : MonoBehaviour
 {
     private static readonly int ColorProperty = Shader.PropertyToID("_BaseColor");
 
-    [SerializeField] private VerticalLayoutGroup[] _layouts;
-    [SerializeField] private TextMeshProUGUI[] _headingTexts;
-    [SerializeField] private Image[] _portraits;
-    [SerializeField] private TextMeshProUGUI[] _displayTexts;
-    [SerializeField] private Outline _hexOutline;
-    [SerializeField] private Renderer _renderer;
+    [SerializeField] protected Outline _hexOutline;
+    [SerializeField] protected Renderer _renderer;
 
-    private HexData _hexData;
-    private HexTileViewConfigs _tileConfigs;
-    private MaterialPropertyBlock _mpb;
-    private Quaternion _initialRotation;
-    private float _yAngle;
-    private bool _isFlipped;
+    protected HexData _hexData;
+    protected HexTileViewConfigs _tileConfigs;
+    protected MaterialPropertyBlock _mpb;
+    protected Quaternion _initialRotation;
+    protected float _yAngle;
+    protected bool _isFlipped;
 
     public void Bind(HexData hexData, HexTileViewConfigs hexTileViewConfigs)
     {
@@ -29,35 +25,18 @@ public class HexTile : MonoBehaviour
 
         _hexData = hexData;
         _tileConfigs = hexTileViewConfigs;
-        
+
         Render();
+
+        _hexOutline.enabled = false;
     }
 
-    private void Render()
+    protected abstract void Render();
+
+    protected string GetCategoryText(MovieCategory category)
     {
-        bool hasPortrait = _hexData.category == MovieCategory.Actor || _hexData.category == MovieCategory.Director;
-
-        foreach (var layout in _layouts)
-            layout.spacing = hasPortrait ? _tileConfigs.verticalSpacingWithPortrait : _tileConfigs.verticalSpacingWithoutPortrait;
-
-        foreach (var portrait in _portraits)
-            portrait.gameObject.SetActive(hasPortrait);
-
-        if (hasPortrait)
-        {
-            bool hasSprite = SpriteResolver.TryGetSprite((_hexData.category, _hexData.conditionId), out Sprite sprite);
-            foreach (var portrait in _portraits)
-            {
-                if (hasSprite)
-                    portrait.sprite = sprite;
-                else
-                    portrait.color = new Color(0, 0, 0, 0);
-            }
-        }
-
-
         string categoryText;
-        switch (_hexData.category)
+        switch (category)
         {
             default:
             case MovieCategory.Actor:
@@ -73,20 +52,7 @@ public class HexTile : MonoBehaviour
                 categoryText = "RELEASED IN";
                 break;
         }
-
-        foreach (var subHeadingText in _headingTexts)
-            subHeadingText.text = categoryText;
-
-        foreach (var displayText in _displayTexts)
-        {
-            if (hasPortrait)
-                displayText.text = GetNameToDisplay(_hexData.name);
-            else
-                displayText.text = _hexData.name;
-        }
-
-
-        _hexOutline.enabled = false;
+        return categoryText;
     }
 
     public void RefreshState(bool status, Turn currentPlayer)
@@ -106,22 +72,6 @@ public class HexTile : MonoBehaviour
                 SetTileColor(_tileConfigs.GetPlayerColors(currentPlayer).playerTileColor);
             });
         }
-    }
-
-    private string GetNameToDisplay(string fullName)
-    {
-        string[] names = fullName.Split(' ');
-
-        int minLength = int.MaxValue, minIndex = -1;
-        for (int i = 0; i < names.Length; i++)
-        {
-            if (names[i].Length < minLength)
-            {
-                minLength = names[i].Length;
-                minIndex = i;
-            }
-        }
-        return names[minIndex];
     }
 
     private void SetTileColor(Color color)
