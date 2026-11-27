@@ -78,7 +78,12 @@ public class HexTile : MonoBehaviour
             subHeadingText.text = categoryText;
 
         foreach (var displayText in _displayTexts)
-            displayText.text = _hexData.name;
+        {
+            if (hasPortrait)
+                displayText.text = GetNameToDisplay(_hexData.name);
+            else
+                displayText.text = _hexData.name;
+        }
 
 
         _hexOutline.enabled = false;
@@ -101,6 +106,22 @@ public class HexTile : MonoBehaviour
                 SetTileColor(_tileConfigs.GetPlayerColors(currentPlayer).playerTileColor);
             });
         }
+    }
+
+    private string GetNameToDisplay(string fullName)
+    {
+        string[] names = fullName.Split(' ');
+
+        int minLength = int.MaxValue, minIndex = -1;
+        for (int i = 0; i < names.Length; i++)
+        {
+            if (names[i].Length < minLength)
+            {
+                minLength = names[i].Length;
+                minIndex = i;
+            }
+        }
+        return names[minIndex];
     }
 
     private void SetTileColor(Color color)
