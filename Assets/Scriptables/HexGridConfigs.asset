@@ -16,3 +16,12 @@ MonoBehaviour:
   oddRowQuantity: 5
   xOffset: 1.8
   zOffset: 1.6
+  playerGridColors:
+  - player: 0
+    color: {r: 0, g: 0.21176471, b: 0.7176471, a: 1}
+  - player: 1
+    color: {r: 1.2641509, g: 0.0000000025116422, b: 0, a: 1}
+  duration: 1
+  initFalloff: 5
+  finalFalloff: 1.5
+  falloffEase: 4

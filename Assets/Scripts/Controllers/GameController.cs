@@ -31,6 +31,7 @@ public class GameController : NetworkBehaviour
     public event Action<bool, string[]> onHexSelectedOrDeselected;
     public event Action<NetworkList<PlayerData>> onTimerChange;
     public event Action<NetworkList<PlayerData>> onScoreChange;
+    public event Action<Turn, bool> onTurnChange;
 
     protected override void OnInSceneObjectsSpawned()
     {
@@ -51,7 +52,9 @@ public class GameController : NetworkBehaviour
             _inputController.Initialize(_camera, this);
             _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
             _searchController.Initialize(_tMDBClient, _movieSearchConfigs);
-            _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs);
+            _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs, _hexGridConfigs);
+
+            OnTurnChange();
         }
 
         _currentPlayer.OnValueChanged += CurrentPlayer_OnValueChanged;
@@ -115,6 +118,8 @@ public class GameController : NetworkBehaviour
         //If local client's turn just ended
         if (_clientPlayerIdsList[GetClientPlayerIndex(NetworkManager.Singleton.LocalClientId)].player == previousValue)
             UnselectCurrentTile(previousValue);
+
+        OnTurnChange();
     }
 
     private void PlayersDataList_OnListChanged(NetworkListEvent<PlayerData> changeEvent)
@@ -203,13 +208,19 @@ public class GameController : NetworkBehaviour
             _timerRoutine = StartCoroutine(TurnTimerRoutine());
     }
 
-    public bool IsPlayerTurn(ulong clientId)
+    private void OnTurnChange()
+    {
+        if (!IsClient)
+            return;
+
+        onTurnChange?.Invoke(_currentPlayer.Value, IsPlayerTurn(NetworkManager.Singleton.LocalClientId));
+    }
+
+    private bool IsPlayerTurn(ulong clientId)
     {
         int index = GetClientPlayerIndex(clientId);
         return index != -1 && _currentPlayer.Value == _clientPlayerIdsList[index].player;
     }
-
-    public Turn GetCurrentPlayer() => _currentPlayer.Value;
 
     public NetworkList<PlayerData> GetPlayersDataList() => _playersDataList;
 

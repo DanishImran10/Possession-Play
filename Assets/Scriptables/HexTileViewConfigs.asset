@@ -24,6 +24,6 @@ MonoBehaviour:
   claimDuration: 0.5
   claimFirstHalfEase: 2
   claimSecondHalfEase: 3
-  failDuration: 0.5
-  failStrength: 0.2
+  failDuration: 0.3
+  failStrength: 0.05
   failVibrato: 5
