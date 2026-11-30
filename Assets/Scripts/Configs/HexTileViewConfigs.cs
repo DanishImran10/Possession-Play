@@ -10,10 +10,15 @@ public class HexTileViewConfigs : ScriptableObject
     public Color defaultTileTextColor;
     public Color claimedTileTextColor;
 
-    [Header("Tile Animation")]
-    public float duration;
-    public Ease firstHalfEase;
-    public Ease secondHalfEase;
+    [Header("Tile Claim Animation")]
+    public float claimDuration;
+    public Ease claimFirstHalfEase;
+    public Ease claimSecondHalfEase;
+
+    [Header("Tile Claim Failure Animation")]
+    public float failDuration;
+    public float failStrength;
+    public int failVibrato;
 
     public PlayerColors GetPlayerColors(Turn player)
     {

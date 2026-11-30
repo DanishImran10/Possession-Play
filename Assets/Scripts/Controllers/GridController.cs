@@ -110,6 +110,10 @@ public class GridController : NetworkBehaviour
             networkHexDataArray = GenerateNetworkHexData(successfulClaims);
             ClaimHexesClientRpc(networkHexDataArray, currentPlayer);
         }
+        else
+        {
+            OnClaimFailClientRpc(selectedHexIndex, currentPlayer);
+        }
 
         onComplete.Invoke();
     }
@@ -118,7 +122,14 @@ public class GridController : NetworkBehaviour
     private void ClaimHexesClientRpc(NetworkHexData[] networkHexDataArray, Turn currentPlayer)
     {
         List<int> changedHexes = _gridData.UpdateHexDataModel(networkHexDataArray);
-        _hexGridView.RefreshGridView(changedHexes, currentPlayer);
+        _hexGridView.RefreshGridView(changedHexes, currentPlayer, true);
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void OnClaimFailClientRpc(int selectedHexIndex, Turn currentPlayer)
+    {
+        List<int> changedHexes = new List<int>(1) { selectedHexIndex };
+        _hexGridView.RefreshGridView(changedHexes, currentPlayer, false);
     }
 
 

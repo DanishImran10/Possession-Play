@@ -20,8 +20,8 @@ public class HexGridView : MonoBehaviour
         {
             HexData data = HexDataArray[i];
             HexTile tile = Instantiate(GetPrefab(data.category), transform);
-            tile.Bind(data, _tileConfigs);
             tile.transform.position = HexUtilities.GetHexGridPosition(i);
+            tile.Bind(data, _tileConfigs);
             _hexTilesArray[i] = tile;
         }
     }
@@ -31,12 +31,20 @@ public class HexGridView : MonoBehaviour
         _hexTilesArray[index].RefreshState(status, currentPlayer);
     }
 
-    public void RefreshGridView(List<int> hexes, Turn currentPlayer)
+    public void RefreshGridView(List<int> hexes, Turn currentPlayer, bool status)
     {
         if (hexes != null)
         {
-            foreach (var ind in hexes)
-                _hexTilesArray[ind].Refresh(currentPlayer);
+            if (status)
+            {
+                foreach (var ind in hexes)
+                    _hexTilesArray[ind].Refresh(currentPlayer);
+            }
+            else
+            {
+                foreach (var ind in hexes)
+                    _hexTilesArray[ind].PlayTileClaimFailedAnimation();
+            }
         }
     }
 
