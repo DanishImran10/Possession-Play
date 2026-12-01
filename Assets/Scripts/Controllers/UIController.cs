@@ -11,6 +11,7 @@ public class UIController : MonoBehaviour
     [SerializeField] Image _gridTurnOverlay;
     [SerializeField] SearchPanel _searchPanel;
     [SerializeField] ScorePanel _scorePanel;
+    [SerializeField] NotificationPanel _notificationPanel;
 
     private GameController _gameController;
     private HexGridConfigs _gridConfigs;
@@ -23,11 +24,14 @@ public class UIController : MonoBehaviour
 
         _searchPanel.Initialize(this, searchController, posterCache, searchConfigs);
         _scorePanel.Initialize(_gameController.GetPlayersDataList());
+        _notificationPanel.Initialize();
 
         _gameController.onHexSelectedOrDeselected += SetActiveSearchPanel;
         _gameController.onTimerChange += UpdateScoreView;
         _gameController.onScoreChange += UpdateScoreView;
         _gameController.onTurnChange += UpdateGridOverlay;
+        _gameController.onClaimFailure += OnClaimFailed;
+        _gameController.onTurnMissed += OnTurnMissed;
     }
 
     private void SetActiveSearchPanel(bool state, string[] conditions)
@@ -62,4 +66,7 @@ public class UIController : MonoBehaviour
             _gridTurnOverlay.gameObject.SetActive(false);
         }
     }
+
+    private void OnClaimFailed() => _notificationPanel.Show(NotificationEvent.ClaimFailed);
+    private void OnTurnMissed() => _notificationPanel.Show(NotificationEvent.TurnMissed);
 }

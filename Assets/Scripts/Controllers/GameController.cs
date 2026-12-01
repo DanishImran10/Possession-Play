@@ -32,6 +32,8 @@ public class GameController : NetworkBehaviour
     public event Action<NetworkList<PlayerData>> onTimerChange;
     public event Action<NetworkList<PlayerData>> onScoreChange;
     public event Action<Turn, bool> onTurnChange;
+    public event Action onClaimFailure;
+    public event Action onTurnMissed;
 
     protected override void OnInSceneObjectsSpawned()
     {
@@ -179,11 +181,20 @@ public class GameController : NetworkBehaviour
             return;
 
         MovieData movieData = new MovieData(networkMovieData);
-        _gridController.ClaimHexes(selectedHexIndex, movieData, _currentPlayer.Value, () =>
+        _gridController.ClaimHexes(selectedHexIndex, movieData, _currentPlayer.Value, (bool isClaimSuccessful) =>
         {
+            if (!isClaimSuccessful)
+                OnClaimFailClientRpc(RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
+
             UpdatePlayerScores();
             ChangePlayerTurn();
         });
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void OnClaimFailClientRpc(RpcParams rpcParams)
+    {
+        onClaimFailure?.Invoke();
     }
 
     private void ChangePlayerTurn()
@@ -264,7 +275,16 @@ public class GameController : NetworkBehaviour
             yield return null;
         }
 
+        ulong currentPlayerClientId = GetCurrentPlayerClientId();
+        OnTurnMissedClientRpc(RpcTarget.Single(currentPlayerClientId, RpcTargetUse.Temp));
+
         ChangePlayerTurn();
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void OnTurnMissedClientRpc(RpcParams rpcParams)
+    {
+        onTurnMissed?.Invoke();
     }
 
     private void UpdatePlayerScores()

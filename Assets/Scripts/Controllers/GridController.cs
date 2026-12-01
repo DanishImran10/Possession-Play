@@ -88,7 +88,7 @@ public class GridController : NetworkBehaviour
     }
 
 
-    public void ClaimHexes(int selectedHexIndex, MovieData movieData, Turn currentPlayer, Action onComplete)
+    public void ClaimHexes(int selectedHexIndex, MovieData movieData, Turn currentPlayer, Action<bool> onComplete)
     {
         HexData selectedHex = _gridData.GetHex(selectedHexIndex);
 
@@ -115,7 +115,7 @@ public class GridController : NetworkBehaviour
             OnClaimFailClientRpc(selectedHexIndex);
         }
 
-        onComplete.Invoke();
+        onComplete.Invoke(successfulClaims.Count != 0);
     }
 
     [Rpc(SendTo.ClientsAndHost)]
