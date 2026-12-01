@@ -20,6 +20,13 @@ public class HexTileViewConfigs : ScriptableObject
     public float failStrength;
     public int failVibrato;
 
+    [Header("Tile Overlay Animation")]
+    public float overlayDuration;
+    public float overlayDelay;
+    [Range(0f, 1f)] public float initialAlpha;
+    [Range(0f, 1f)] public float finalAlpha;
+    public Ease fadeInEase;
+
     public PlayerColors GetPlayerColors(Turn player)
     {
         foreach (var playerColors in PlayerColorsArray)

@@ -23,6 +23,7 @@ public class MovieData
     public int Id { get; }
     public string Title { get; }
     public string ReleaseDate { get; }
+    public string PosterPath { get; }
     public MovieEntryDetail[] Cast { get; }
     public MovieEntryDetail[] Directors { get; }
     public MovieEntryDetail[] Genres { get; }
@@ -31,6 +32,7 @@ public class MovieData
         int id,
         string title,
         string releaseDate,
+        string posterPath,
         MovieEntryDetail[] cast,
         MovieEntryDetail[] directors,
         MovieEntryDetail[] genres)
@@ -38,6 +40,7 @@ public class MovieData
         Id = id;
         Title = title;
         ReleaseDate = releaseDate;
+        PosterPath = posterPath;
         Cast = cast;
         Directors = directors;
         Genres = genres;
@@ -48,6 +51,7 @@ public class MovieData
         Id = networkMovieData.id;
         Title = networkMovieData.title;
         ReleaseDate = networkMovieData.releaseDate;
+        PosterPath = networkMovieData.posterPath;
 
         Cast = new MovieEntryDetail[networkMovieData.cast.Length];
         for (int i = 0; i < Cast.Length; i++)
@@ -68,6 +72,7 @@ public struct NetworkMovieData : INetworkSerializable
     public int id;
     public string title;
     public string releaseDate;
+    public string posterPath;
     public NetworkMovieEntryDetail[] cast;
     public NetworkMovieEntryDetail[] directors;
     public NetworkMovieEntryDetail[] genres;
@@ -77,6 +82,7 @@ public struct NetworkMovieData : INetworkSerializable
         id = movieData.Id;
         title = movieData.Title;
         releaseDate = movieData.ReleaseDate;
+        posterPath = movieData.PosterPath;
 
         cast = new NetworkMovieEntryDetail[movieData.Cast.Length];
         for (int i = 0; i < cast.Length; i++)
@@ -96,6 +102,7 @@ public struct NetworkMovieData : INetworkSerializable
         serializer.SerializeValue(ref id);
         serializer.SerializeValue(ref title);
         serializer.SerializeValue(ref releaseDate);
+        serializer.SerializeValue(ref posterPath);
         serializer.SerializeValue(ref cast);
         serializer.SerializeValue(ref directors);
         serializer.SerializeValue(ref genres);

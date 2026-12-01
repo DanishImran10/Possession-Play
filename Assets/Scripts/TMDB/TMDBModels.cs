@@ -23,6 +23,7 @@ public class TMDBMovieDetailsResponse
     public int id;
     public string title;
     public string release_date;
+    public string poster_path;
     public TMDBGenre[] genres;
     public TMDBCreditsResponse credits;
 }

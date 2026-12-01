@@ -7,10 +7,12 @@ public class HexGridView : MonoBehaviour
 
     private HexTile[] _hexTilesArray;
     private HexTileViewConfigs _tileConfigs;
+    private PosterCache _posterCache;
 
-    public void Initialize(HexTileViewConfigs hexTileViewConfigs)
+    public void Initialize(HexTileViewConfigs hexTileViewConfigs, PosterCache posterCache)
     {
         _tileConfigs = hexTileViewConfigs;
+        _posterCache = posterCache;
     }
 
     public void GenerateHexTiles(HexData[] HexDataArray)
@@ -21,7 +23,7 @@ public class HexGridView : MonoBehaviour
             HexData data = HexDataArray[i];
             HexTile tile = Instantiate(GetPrefab(data.category), transform);
             tile.transform.position = HexUtilities.GetHexGridPosition(i);
-            tile.Bind(data, _tileConfigs);
+            tile.Bind(data, _tileConfigs, _posterCache);
             _hexTilesArray[i] = tile;
         }
     }
@@ -31,21 +33,21 @@ public class HexGridView : MonoBehaviour
         _hexTilesArray[index].RefreshState(status, currentPlayer);
     }
 
-    public void RefreshGridView(List<int> hexes, Turn currentPlayer, bool status)
+    public void OnTilesClaimSuccess(List<int> changedHexes, Turn currentPlayer, MovieData movieData)
     {
-        if (hexes != null)
+        if (changedHexes != null)
         {
-            if (status)
+            _hexTilesArray[changedHexes[0]].PlayOverlayAnimation(movieData.Title, movieData.PosterPath, () =>
             {
-                foreach (var ind in hexes)
+                foreach (var ind in changedHexes)
                     _hexTilesArray[ind].Refresh(currentPlayer);
-            }
-            else
-            {
-                foreach (var ind in hexes)
-                    _hexTilesArray[ind].PlayTileClaimFailedAnimation();
-            }
+            });
         }
+    }
+
+    public void OnTileClaimFailed(int selectedHex)
+    {
+        _hexTilesArray[selectedHex].PlayTileClaimFailedAnimation();
     }
 
     private HexTile GetPrefab(MovieCategory category) => GetTilePrefabByCategory(category).tilePrefab;

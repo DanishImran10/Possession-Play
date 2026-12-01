@@ -8,6 +8,8 @@ public class SimpleTile : HexTile
 
     protected override void Render()
     {
+        base.Render();
+
         foreach (var subHeadingText in _headingTexts)
         {
             subHeadingText.text = GetCategoryText(_hexData.category);

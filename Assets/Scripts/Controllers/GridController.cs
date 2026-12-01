@@ -12,7 +12,7 @@ public class GridController : NetworkBehaviour
     private int _currentlySelectedHexIndex = -1;
 
 
-    public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, 
+    public void Initialize(PuzzleGenerator puzzleGenerator, PosterCache posterCache, MoviePuzzleConfigs moviePuzzleConfigs, 
         HexGridConfigs hexGridConfigs, HexTileViewConfigs hexTileViewConfigs, MovieDataConfigs movieDataConfigs)
     {
         if (IsServer)
@@ -26,7 +26,7 @@ public class GridController : NetworkBehaviour
         {
             SpriteResolver.Initialize(movieDataConfigs);
 
-            _hexGridView.Initialize(hexTileViewConfigs);
+            _hexGridView.Initialize(hexTileViewConfigs, posterCache);
         }
     }
 
@@ -108,28 +108,27 @@ public class GridController : NetworkBehaviour
             _gridData.ClaimHexes(successfulClaims, currentPlayer);
 
             networkHexDataArray = GenerateNetworkHexData(successfulClaims);
-            ClaimHexesClientRpc(networkHexDataArray, currentPlayer);
+            ClaimHexesClientRpc(networkHexDataArray, currentPlayer, new NetworkMovieData(movieData));
         }
         else
         {
-            OnClaimFailClientRpc(selectedHexIndex, currentPlayer);
+            OnClaimFailClientRpc(selectedHexIndex);
         }
 
         onComplete.Invoke();
     }
 
     [Rpc(SendTo.ClientsAndHost)]
-    private void ClaimHexesClientRpc(NetworkHexData[] networkHexDataArray, Turn currentPlayer)
+    private void ClaimHexesClientRpc(NetworkHexData[] networkHexDataArray, Turn currentPlayer, NetworkMovieData networkMovieData)
     {
         List<int> changedHexes = _gridData.UpdateHexDataModel(networkHexDataArray);
-        _hexGridView.RefreshGridView(changedHexes, currentPlayer, true);
+        _hexGridView.OnTilesClaimSuccess(changedHexes, currentPlayer, new MovieData(networkMovieData));
     }
 
     [Rpc(SendTo.ClientsAndHost)]
-    private void OnClaimFailClientRpc(int selectedHexIndex, Turn currentPlayer)
+    private void OnClaimFailClientRpc(int selectedHexIndex)
     {
-        List<int> changedHexes = new List<int>(1) { selectedHexIndex };
-        _hexGridView.RefreshGridView(changedHexes, currentPlayer, false);
+        _hexGridView.OnTileClaimFailed(selectedHexIndex);
     }
 
 

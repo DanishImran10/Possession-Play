@@ -27,3 +27,8 @@ MonoBehaviour:
   failDuration: 0.3
   failStrength: 0.05
   failVibrato: 5
+  overlayDuration: 0.25
+  overlayDelay: 0.35
+  initialAlpha: 0.2
+  finalAlpha: 0.9
+  fadeInEase: 4

@@ -10,6 +10,8 @@ public class PortraitTile : HexTile
 
     protected override void Render()
     {
+        base.Render();
+
         foreach (var portrait in _portraits)
             portrait.gameObject.SetActive(true);
 
