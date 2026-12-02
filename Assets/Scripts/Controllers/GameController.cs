@@ -46,11 +46,12 @@ public class GameController : NetworkBehaviour
             _puzzleGenerator = new PuzzleGenerator(_movieDataConfigs, _moviePuzzleConfigs);
         }
 
-        _tMDBClient = new TMDBClient(_accessToken);
         _gridController.Initialize(_puzzleGenerator, _posterCache, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs, _movieDataConfigs);
 
         if (IsClient)
         {
+            _tMDBClient = new TMDBClient(_accessToken);
+
             _inputController.Initialize(_camera, this);
             _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
             _searchController.Initialize(_tMDBClient, _movieSearchConfigs);
