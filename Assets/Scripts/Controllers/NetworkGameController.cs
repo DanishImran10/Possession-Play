@@ -1,9 +1,10 @@
-using UnityEngine.UI;
-using UnityEngine;
 using Unity.Netcode;
-using UnityEngine.SceneManagement;
-using Unity.Netcode.Transports.UTP;
 using Unity.Netcode.Transports.SinglePlayer;
+using Unity.Netcode.Transports.UTP;
+using UnityEditor.PackageManager;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class NetworkGameController : MonoBehaviour
 {
@@ -22,35 +23,14 @@ public class NetworkGameController : MonoBehaviour
 
     private void Start()
     {
+        NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
+        NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
+
 #if UNITY_SERVER
         RunServer();
 #else
         InitializeButtons();
 #endif
-
-        NetworkManager.Singleton.OnClientConnectedCallback += (ulong clientId) =>
-        {
-            Debug.Log($"Client {clientId} connected!");
-
-            if (!NetworkManager.Singleton.IsServer)
-                return;
-
-#if UNITY_EDITOR
-            if (_runAsSinglePlayer)
-            {
-                LoadGameplayScene();
-                return;
-            }
-#endif
-
-            if (NetworkManager.Singleton.ConnectedClients.Count == _gameplayConfigs.numberOfPlayers)
-                LoadGameplayScene();
-        };
-
-        NetworkManager.Singleton.OnClientDisconnectCallback += (ulong clientId) =>
-        {
-            Debug.Log($"Client {clientId} disconnected!");
-        };
     }
 
     private void LoadGameplayScene()
@@ -77,7 +57,8 @@ public class NetworkGameController : MonoBehaviour
     private void RunServer()
     {
         SetNetworkTransport(_unityTransport);
-        NetworkManager.Singleton.StartServer();
+        if (!NetworkManager.Singleton.StartServer())
+            Debug.LogError("Failed to start server!");
     }
 
     private void RunHost()
@@ -87,12 +68,44 @@ public class NetworkGameController : MonoBehaviour
 #else
         SetNetworkTransport(_unityTransport);
 #endif
-        NetworkManager.Singleton.StartHost();
+        if (!NetworkManager.Singleton.StartHost())
+            Debug.LogError("Failed to start host!");
     }
 
     private void RunClient()
     {
         SetNetworkTransport(_unityTransport);
-        NetworkManager.Singleton.StartClient();
+        if (!NetworkManager.Singleton.StartClient())
+            Debug.LogError("Failed to start client!");
+    }
+
+    private void OnClientConnected(ulong clientId)
+    {
+        Debug.Log($"Client {clientId} connected!");
+
+        if (!NetworkManager.Singleton.IsServer)
+            return;
+
+#if UNITY_EDITOR
+        if (_runAsSinglePlayer)
+        {
+            LoadGameplayScene();
+            return;
+        }
+#endif
+
+        if (NetworkManager.Singleton.ConnectedClients.Count == _gameplayConfigs.numberOfPlayers)
+            LoadGameplayScene();
+    }
+
+    private void OnClientDisconnected(ulong clientId)
+    {
+        Debug.Log($"Client {clientId} disconnected!");
+    }
+
+    private void OnDestroy()
+    {
+        NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
+        NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
     }
 }
