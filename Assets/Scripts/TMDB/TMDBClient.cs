@@ -149,6 +149,7 @@ public class TMDBClient
             response.id,
             response.title,
             response.release_date,
+            response.poster_path,
             cast.ToArray(),
             directors.ToArray(),
             genres.ToArray()

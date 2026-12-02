@@ -8,26 +8,66 @@ using UnityEngine.UI;
 public class FlowLayoutGroup : LayoutGroup
 {
     [Header("Spacing")]
-    [SerializeField] private float _spacingX = 8f;
-    [SerializeField] private float _spacingY = 8f;
+    [SerializeField] private float _spacingX;
+    [SerializeField] private float _spacingY;
 
     [Header("Cell Constraints")]
-    [SerializeField] private float _maxCellWidth = 180f;
+    [SerializeField] private float _maxCellWidth;
 
     [Header("Text Auto Sizing")]
-    [SerializeField] private float _minFontSize = 10f;
-    [SerializeField] private float _maxFontSize = 24f;
+    [SerializeField] private float _minFontSize;
+    [SerializeField] private float _maxFontSize;
 
     private struct ChildLayout
     {
         public RectTransform Rect;
+
         public float Width;
         public float Height;
+
         public float X;
         public float Y;
+
+        public int Row;
     }
 
     private readonly List<ChildLayout> _children = new();
+    private readonly List<float> _rowHeights = new();
+
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+
+        ConfigureTextComponents();
+
+        SetDirty();
+    }
+
+    /// <summary>
+    /// Configures TMP before Unity begins its layout calculations.
+    /// Also useful when new children are added dynamically.
+    /// </summary>
+    public void RefreshLayout()
+    {
+        ConfigureTextComponents();
+        SetDirty();
+    }
+
+    private void ConfigureTextComponents()
+    {
+        TMP_Text[] texts = GetComponentsInChildren<TMP_Text>(true);
+
+        foreach (TMP_Text text in texts)
+        {
+            text.enableAutoSizing = true;
+
+            text.fontSizeMax = _maxFontSize;
+            text.fontSizeMin = _minFontSize;
+
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+        }
+    }
 
     public override void CalculateLayoutInputHorizontal()
     {
@@ -43,18 +83,16 @@ public class FlowLayoutGroup : LayoutGroup
 
     public override void CalculateLayoutInputVertical()
     {
-        CalculateChildrenLayout();
+        CalculateVerticalLayout();
 
         float totalHeight = padding.vertical;
 
-        if (_children.Count > 0)
+        if (_rowHeights.Count > 0)
         {
-            float maxY = 0f;
+            foreach (float rowHeight in _rowHeights)
+                totalHeight += rowHeight;
 
-            foreach (ChildLayout child in _children)
-                maxY = Mathf.Max(maxY, child.Y + child.Height);
-
-            totalHeight += maxY;
+            totalHeight += _spacingY * (_rowHeights.Count - 1);
         }
 
         SetLayoutInputForAxis(
@@ -67,7 +105,7 @@ public class FlowLayoutGroup : LayoutGroup
 
     public override void SetLayoutHorizontal()
     {
-        CalculateChildrenLayout();
+        CalculateHorizontalLayout();
 
         foreach (ChildLayout child in _children)
         {
@@ -82,8 +120,6 @@ public class FlowLayoutGroup : LayoutGroup
 
     public override void SetLayoutVertical()
     {
-        CalculateChildrenLayout();
-
         foreach (ChildLayout child in _children)
         {
             SetChildAlongAxis(
@@ -95,16 +131,23 @@ public class FlowLayoutGroup : LayoutGroup
         }
     }
 
-    private void CalculateChildrenLayout()
+    /// <summary>
+    /// Calculates child widths, horizontal positions and row assignments.
+    /// Does not measure heights.
+    /// </summary>
+    private void CalculateHorizontalLayout()
     {
         _children.Clear();
 
-        float availableWidth =
-            rectTransform.rect.width - padding.horizontal;
+        float availableWidth = Mathf.Max(
+            0f,
+            rectTransform.rect.width - padding.horizontal
+        );
+
+        float rightLimit = padding.left + availableWidth;
 
         float currentX = padding.left;
-        float currentY = padding.top;
-        float currentRowHeight = 0f;
+        int currentRow = 0;
 
         foreach (RectTransform child in rectChildren)
         {
@@ -117,45 +160,72 @@ public class FlowLayoutGroup : LayoutGroup
                 availableWidth
             );
 
-            // Configure text resizing only when cell exceeds max width.
-            TMP_Text text = child.GetComponentInChildren<TMP_Text>();
+            width = Mathf.Max(0f, width);
 
-            if (text != null)
-            {
-                text.enableAutoSizing = true;
-
-                text.fontSizeMax = _maxFontSize;
-                text.fontSizeMin = _minFontSize;
-
-                // Keep text on a single line.
-                text.textWrappingMode = TextWrappingModes.NoWrap;
-
-                // Shrink first, then truncate if necessary.
-                text.overflowMode = TextOverflowModes.Ellipsis;
-            }
-
-            // Apply constrained width before measuring height.
-            float height = LayoutUtility.GetPreferredHeight(child);
-
+            // Move to the next row when this child cannot fit.
             if (currentX > padding.left &&
-                currentX + width > padding.left + availableWidth)
+                currentX + width > rightLimit)
             {
                 currentX = padding.left;
-                currentY += currentRowHeight + _spacingY;
-                currentRowHeight = 0f;
+                currentRow++;
             }
 
             _children.Add(new ChildLayout
             {
                 Rect = child,
                 Width = width,
-                Height = height,
                 X = currentX,
-                Y = currentY
+                Row = currentRow
             });
 
             currentX += width + _spacingX;
-            currentRowHeight = Mathf.Max(currentRowHeight, height);
         }
     }
+
+    /// <summary>
+    /// Calculates preferred heights after horizontal dimensions
+    /// have been established by Unity's horizontal layout pass.
+    /// </summary>
+    private void CalculateVerticalLayout()
+    {
+        _rowHeights.Clear();
+
+        // Calculate each child's preferred height.
+        for (int i = 0; i < _children.Count; i++)
+        {
+            ChildLayout child = _children[i];
+
+            child.Height = LayoutUtility.GetPreferredHeight(child.Rect);
+
+            _children[i] = child;
+
+            while (_rowHeights.Count <= child.Row)
+                _rowHeights.Add(0f);
+
+            _rowHeights[child.Row] = Mathf.Max(
+                _rowHeights[child.Row],
+                child.Height
+            );
+        }
+
+        // Calculate each row's vertical position.
+        float currentY = padding.top;
+
+        for (int row = 0; row < _rowHeights.Count; row++)
+        {
+            for (int i = 0; i < _children.Count; i++)
+            {
+                ChildLayout child = _children[i];
+
+                if (child.Row != row)
+                    continue;
+
+                child.Y = currentY;
+                _children[i] = child;
+            }
+
+            currentY += _rowHeights[row] + _spacingY;
+        }
+    }
+
 }

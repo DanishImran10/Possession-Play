@@ -31,6 +31,9 @@ public class GameController : NetworkBehaviour
     public event Action<bool, string[]> onHexSelectedOrDeselected;
     public event Action<NetworkList<PlayerData>> onTimerChange;
     public event Action<NetworkList<PlayerData>> onScoreChange;
+    public event Action<Turn, bool> onTurnChange;
+    public event Action onClaimFailure;
+    public event Action onTurnMissed;
 
     protected override void OnInSceneObjectsSpawned()
     {
@@ -44,14 +47,16 @@ public class GameController : NetworkBehaviour
         }
 
         _tMDBClient = new TMDBClient(_accessToken);
-        _gridController.Initialize(_puzzleGenerator, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs);
+        _gridController.Initialize(_puzzleGenerator, _posterCache, _moviePuzzleConfigs, _hexGridConfigs, _hexTileViewConfigs, _movieDataConfigs);
 
         if (IsClient)
         {
             _inputController.Initialize(_camera, this);
             _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
             _searchController.Initialize(_tMDBClient, _movieSearchConfigs);
-            _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs);
+            _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs, _hexGridConfigs);
+
+            OnTurnChange();
         }
 
         _currentPlayer.OnValueChanged += CurrentPlayer_OnValueChanged;
@@ -115,6 +120,8 @@ public class GameController : NetworkBehaviour
         //If local client's turn just ended
         if (_clientPlayerIdsList[GetClientPlayerIndex(NetworkManager.Singleton.LocalClientId)].player == previousValue)
             UnselectCurrentTile(previousValue);
+
+        OnTurnChange();
     }
 
     private void PlayersDataList_OnListChanged(NetworkListEvent<PlayerData> changeEvent)
@@ -146,9 +153,9 @@ public class GameController : NetworkBehaviour
             int neighborsCount = neighbors.Length;
 
             conditions = new string[neighborsCount + 1];
-            conditions[0] = currentHex.displayName;
+            conditions[0] = currentHex.name;
             for (int i = 1; i < conditions.Length; i++)
-                conditions[i] = neighbors[i - 1].displayName;
+                conditions[i] = neighbors[i - 1].name;
         }
 
         onHexSelectedOrDeselected?.Invoke(isTileSelected, conditions);
@@ -174,11 +181,20 @@ public class GameController : NetworkBehaviour
             return;
 
         MovieData movieData = new MovieData(networkMovieData);
-        _gridController.ClaimHexes(selectedHexIndex, movieData, _currentPlayer.Value, () =>
+        _gridController.ClaimHexes(selectedHexIndex, movieData, _currentPlayer.Value, (bool isClaimSuccessful) =>
         {
+            if (!isClaimSuccessful)
+                OnClaimFailClientRpc(RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
+
             UpdatePlayerScores();
             ChangePlayerTurn();
         });
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void OnClaimFailClientRpc(RpcParams rpcParams)
+    {
+        onClaimFailure?.Invoke();
     }
 
     private void ChangePlayerTurn()
@@ -203,13 +219,19 @@ public class GameController : NetworkBehaviour
             _timerRoutine = StartCoroutine(TurnTimerRoutine());
     }
 
-    public bool IsPlayerTurn(ulong clientId)
+    private void OnTurnChange()
+    {
+        if (!IsClient)
+            return;
+
+        onTurnChange?.Invoke(_currentPlayer.Value, IsPlayerTurn(NetworkManager.Singleton.LocalClientId));
+    }
+
+    private bool IsPlayerTurn(ulong clientId)
     {
         int index = GetClientPlayerIndex(clientId);
         return index != -1 && _currentPlayer.Value == _clientPlayerIdsList[index].player;
     }
-
-    public Turn GetCurrentPlayer() => _currentPlayer.Value;
 
     public NetworkList<PlayerData> GetPlayersDataList() => _playersDataList;
 
@@ -253,7 +275,16 @@ public class GameController : NetworkBehaviour
             yield return null;
         }
 
+        ulong currentPlayerClientId = GetCurrentPlayerClientId();
+        OnTurnMissedClientRpc(RpcTarget.Single(currentPlayerClientId, RpcTargetUse.Temp));
+
         ChangePlayerTurn();
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void OnTurnMissedClientRpc(RpcParams rpcParams)
+    {
+        onTurnMissed?.Invoke();
     }
 
     private void UpdatePlayerScores()

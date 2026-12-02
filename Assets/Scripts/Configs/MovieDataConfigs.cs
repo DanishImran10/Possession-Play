@@ -36,4 +36,6 @@ public class MovieDataEntry
 {
     public int Id;
     public string Name;
+    public Sprite ProfileImage;
+    public string ImagePath;
 }

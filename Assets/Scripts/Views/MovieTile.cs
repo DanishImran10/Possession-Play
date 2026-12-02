@@ -1,4 +1,3 @@
-using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,14 +11,13 @@ public class MovieTile : MonoBehaviour
 
     private int _movieId;
     private SearchPanel _searchPanel;
-    private PosterCache _posterCache;
-    private PosterCache.PosterLease _posterLease;
-    private int _currentRequestVersion;
+    private PosterLoader _posterLoader;
 
     public void Bind(SearchPanel searchPanel, PosterCache posterCache)
     {
         _searchPanel = searchPanel;
-        _posterCache = posterCache;
+
+        _posterLoader = new PosterLoader(posterCache, _moviePoster, _placholderPosterSprite);
 
         _button.onClick.AddListener(MovieTileClicked);
     }
@@ -29,50 +27,12 @@ public class MovieTile : MonoBehaviour
         _movieId = movieId;
         _movieName.text = movieName;
 
-        // Stop using the previous poster.
-        _posterLease?.Dispose();
-        _posterLease = null;
-
-        _moviePoster.sprite = _placholderPosterSprite;
         LoadMoviePoster(posterUrl);
     }
 
     private async void LoadMoviePoster(string posterUrl)
     {
-        int requestVersion = ++_currentRequestVersion;
-
-        if (string.IsNullOrWhiteSpace(posterUrl))
-            return;
-
-        PosterCache.PosterLease lease = null;
-
-        try
-        {
-            lease = await _posterCache.AcquirePosterAsync(posterUrl);
-
-            if (this == null || requestVersion != _currentRequestVersion)
-            {
-                lease?.Dispose();
-                return;
-            }
-
-            if (lease == null)
-                return;
-
-            _posterLease = lease;
-            _moviePoster.sprite = lease.Sprite;
-        }
-        catch (Exception exception)
-        {
-            lease?.Dispose();
-
-            if (this == null || requestVersion != _currentRequestVersion)
-                return;
-
-            Debug.LogWarning(
-                $"Failed to load movie poster: {exception.Message}"
-            );
-        }
+        await _posterLoader.LoadAsync(posterUrl);
     }
 
     private void MovieTileClicked()
@@ -82,10 +42,7 @@ public class MovieTile : MonoBehaviour
 
     private void OnDestroy()
     {
-        _currentRequestVersion++;
-
-        _posterLease?.Dispose();
-        _posterLease = null;
+        _posterLoader.Dispose();
 
         _button.onClick.RemoveListener(MovieTileClicked);
     }

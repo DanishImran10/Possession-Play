@@ -12,17 +12,22 @@ public class GridController : NetworkBehaviour
     private int _currentlySelectedHexIndex = -1;
 
 
-    public void Initialize(PuzzleGenerator puzzleGenerator, MoviePuzzleConfigs moviePuzzleConfigs, 
-        HexGridConfigs hexGridConfigs, HexTileViewConfigs hexTileViewConfigs)
+    public void Initialize(PuzzleGenerator puzzleGenerator, PosterCache posterCache, MoviePuzzleConfigs moviePuzzleConfigs, 
+        HexGridConfigs hexGridConfigs, HexTileViewConfigs hexTileViewConfigs, MovieDataConfigs movieDataConfigs)
     {
         if (IsServer)
             _puzzleGenerator = puzzleGenerator;
 
         HexUtilities.Initialize(hexGridConfigs, moviePuzzleConfigs);
+
         _gridData = new HexGridData();
 
         if (IsClient)
-            _hexGridView.Initialize(hexTileViewConfigs);
+        {
+            SpriteResolver.Initialize(movieDataConfigs);
+
+            _hexGridView.Initialize(hexTileViewConfigs, posterCache);
+        }
     }
 
 
@@ -83,7 +88,7 @@ public class GridController : NetworkBehaviour
     }
 
 
-    public void ClaimHexes(int selectedHexIndex, MovieData movieData, Turn currentPlayer, Action onComplete)
+    public void ClaimHexes(int selectedHexIndex, MovieData movieData, Turn currentPlayer, Action<bool> onComplete)
     {
         HexData selectedHex = _gridData.GetHex(selectedHexIndex);
 
@@ -103,17 +108,27 @@ public class GridController : NetworkBehaviour
             _gridData.ClaimHexes(successfulClaims, currentPlayer);
 
             networkHexDataArray = GenerateNetworkHexData(successfulClaims);
-            ClaimHexesClientRpc(networkHexDataArray, currentPlayer);
+            ClaimHexesClientRpc(networkHexDataArray, currentPlayer, new NetworkMovieData(movieData));
+        }
+        else
+        {
+            OnClaimFailClientRpc(selectedHexIndex);
         }
 
-        onComplete.Invoke();
+        onComplete.Invoke(successfulClaims.Count != 0);
     }
 
     [Rpc(SendTo.ClientsAndHost)]
-    private void ClaimHexesClientRpc(NetworkHexData[] networkHexDataArray, Turn currentPlayer)
+    private void ClaimHexesClientRpc(NetworkHexData[] networkHexDataArray, Turn currentPlayer, NetworkMovieData networkMovieData)
     {
         List<int> changedHexes = _gridData.UpdateHexDataModel(networkHexDataArray);
-        _hexGridView.RefreshGridView(changedHexes, currentPlayer);
+        _hexGridView.OnTilesClaimSuccess(changedHexes, currentPlayer, new MovieData(networkMovieData));
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void OnClaimFailClientRpc(int selectedHexIndex)
+    {
+        _hexGridView.OnTileClaimFailed(selectedHexIndex);
     }
 
 

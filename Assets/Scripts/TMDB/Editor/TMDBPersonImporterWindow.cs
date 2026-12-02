@@ -5,10 +5,14 @@ using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Networking;
+using System.IO;
 
 public class TMDBPersonImporterWindow : EditorWindow
 {
-    private const string BaseUrl = "https://api.themoviedb.org/3";
+    private const string PersonBaseUrl = "https://api.themoviedb.org/3";
+    private const string ImageBaseUrl = "https://image.tmdb.org/t/p/w342";
+    private const string ImportedImagesFolder = "Assets/ImportedPeople";
+
 
     private enum ImportCategory
     {
@@ -152,7 +156,7 @@ public class TMDBPersonImporterWindow : EditorWindow
 
         EditorGUILayout.Space(8);
 
-        using (new EditorGUI.DisabledScope(_targetAsset == null))
+        using (new EditorGUI.DisabledScope(_targetAsset == null || _isFetching))
         {
             if (GUILayout.Button(
                     "Append Selected People",
@@ -311,7 +315,7 @@ public class TMDBPersonImporterWindow : EditorWindow
         string encodedName = UnityWebRequest.EscapeURL(name);
 
         string url =
-            $"{BaseUrl}/search/person?query={encodedName}&include_adult=false&language=en-US";
+            $"{PersonBaseUrl}/search/person?query={encodedName}&include_adult=false&language=en-US";
 
         using (UnityWebRequest request = UnityWebRequest.Get(url))
         {
@@ -394,88 +398,242 @@ public class TMDBPersonImporterWindow : EditorWindow
         );
     }
 
-    private void ImportSelectedPeople(bool append)
+    private async void ImportSelectedPeople(bool append)
     {
-        if (_targetAsset == null)
+        if (_targetAsset == null || _isFetching)
             return;
 
-        List<MovieDataEntry> importedPeople = new();
+        _isFetching = true;
+        _statusMessage = "Importing people and downloading images...";
+        Repaint();
 
-        foreach (PersonSearchEntry entry in _searchEntries)
+        try
         {
-            if (entry.Results == null || entry.Results.Length == 0)
-                continue;
+            List<MovieDataEntry> importedPeople = new();
 
-            int selectedIndex = Mathf.Clamp(
-                entry.SelectedIndex,
-                0,
-                entry.Results.Length - 1
-            );
-
-            TMDBPersonSearchResult selected =
-                entry.Results[selectedIndex];
-
-            importedPeople.Add(
-                new MovieDataEntry
-                {
-                    Id = selected.id,
-                    Name = selected.name
-                }
-            );
-        }
-
-        if (importedPeople.Count == 0)
-        {
-            _statusMessage = "No people selected for import.";
-            return;
-        }
-
-        Undo.RecordObject(
-            _targetAsset,
-            "Import TMDB People"
-        );
-
-        MovieDataEntry[] existingPeople =
-            _category == ImportCategory.Actors
-                ? _targetAsset.GetDataByCategory(MovieCategory.Actor).data
-                : _targetAsset.GetDataByCategory(MovieCategory.Director).data;
-
-        List<MovieDataEntry> finalPeople = append
-            ? new List<MovieDataEntry>(existingPeople ?? Array.Empty<MovieDataEntry>())
-            : new List<MovieDataEntry>();
-
-        // Avoid importing the same TMDB person more than once.
-        HashSet<int> existingIds = new(
-            finalPeople.Select(person => person.Id)
-        );
-
-        foreach (MovieDataEntry person in importedPeople)
-        {
-            if (existingIds.Add(person.Id))
+            foreach (PersonSearchEntry entry in _searchEntries)
             {
-                finalPeople.Add(person);
+                if (entry.Results == null || entry.Results.Length == 0)
+                    continue;
+
+                int selectedIndex = Mathf.Clamp(
+                    entry.SelectedIndex,
+                    0,
+                    entry.Results.Length - 1
+                );
+
+                TMDBPersonSearchResult selected =
+                    entry.Results[selectedIndex];
+
+                _statusMessage =
+                    $"Importing {selected.name}...";
+
+                Repaint();
+
+                string imagePath =
+                    await DownloadProfileImageAsync(selected, _category);
+
+                Sprite profileSprite = string.IsNullOrEmpty(imagePath)
+                    ? null
+                    : AssetDatabase.LoadAssetAtPath<Sprite>(imagePath);
+
+                importedPeople.Add(
+                    new MovieDataEntry
+                    {
+                        Id = selected.id,
+                        Name = selected.name,
+                        ProfileImage = profileSprite,
+                        ImagePath = imagePath ?? string.Empty
+                    }
+                );
             }
-        }
 
-        if (_category == ImportCategory.Actors)
+            if (importedPeople.Count == 0)
+            {
+                _statusMessage = "No people selected for import.";
+                return;
+            }
+
+            MovieDataEntry[] existingPeople =
+                _category == ImportCategory.Actors
+                    ? _targetAsset.GetDataByCategory(MovieCategory.Actor).data
+                    : _targetAsset.GetDataByCategory(MovieCategory.Director).data;
+
+            List<MovieDataEntry> finalPeople = append
+                ? new List<MovieDataEntry>(
+                    existingPeople ?? Array.Empty<MovieDataEntry>())
+                : new List<MovieDataEntry>();
+
+            // Maps existing TMDB IDs to their corresponding list indices.
+            Dictionary<int, int> existingIndices = new();
+
+            for (int i = 0; i < finalPeople.Count; i++)
+            {
+                existingIndices.TryAdd(finalPeople[i].Id, i);
+            }
+
+            int addedCount = 0;
+            int updatedCount = 0;
+
+            foreach (MovieDataEntry importedPerson in importedPeople)
+            {
+                // New person: add the complete entry.
+                if (!existingIndices.TryGetValue(
+                        importedPerson.Id,
+                        out int existingIndex))
+                {
+                    existingIndices.Add(
+                        importedPerson.Id,
+                        finalPeople.Count
+                    );
+
+                    finalPeople.Add(importedPerson);
+                    addedCount++;
+
+                    continue;
+                }
+
+                // Existing person: preserve their data and only fill missing fields.
+                MovieDataEntry existingPerson = finalPeople[existingIndex];
+
+                bool updated = false;
+
+                if (existingPerson.ProfileImage == null &&
+                    importedPerson.ProfileImage != null)
+                {
+                    existingPerson.ProfileImage = importedPerson.ProfileImage;
+                    updated = true;
+                }
+
+                if (string.IsNullOrEmpty(existingPerson.ImagePath) &&
+                    !string.IsNullOrEmpty(importedPerson.ImagePath))
+                {
+                    existingPerson.ImagePath = importedPerson.ImagePath;
+                    updated = true;
+                }
+
+                if (updated)
+                    updatedCount++;
+            }
+
+            Undo.RecordObject(
+                _targetAsset,
+                "Import TMDB People"
+            );
+
+            if (_category == ImportCategory.Actors)
+            {
+                _targetAsset.GetDataByCategory(MovieCategory.Actor).data =
+                    finalPeople.ToArray();
+            }
+            else
+            {
+                _targetAsset.GetDataByCategory(MovieCategory.Director).data =
+                    finalPeople.ToArray();
+            }
+
+            EditorUtility.SetDirty(_targetAsset);
+            AssetDatabase.SaveAssets();
+
+            int downloadedCount = importedPeople.Count(
+                person => person.ProfileImage != null
+            );
+
+            _statusMessage =
+                $"Import completed for {_category}.\n" +
+                $"Total entries: {finalPeople.Count}\n" +
+                $"New entries: {addedCount}\n" +
+                $"Existing entries updated: {updatedCount}\n" +
+                $"Images available: {importedPeople.Count(p => p.ProfileImage != null)}";
+
+            Debug.Log(
+                $"TMDB Importer: Updated {_category} in {_targetAsset.name}."
+            );
+        }
+        catch (Exception exception)
         {
-            _targetAsset.GetDataByCategory(MovieCategory.Actor).data = finalPeople.ToArray();
+            Debug.LogException(exception);
+            _statusMessage = $"Import failed: {exception.Message}";
         }
-        else
+        finally
         {
-            _targetAsset.GetDataByCategory(MovieCategory.Director).data = finalPeople.ToArray();
+            _isFetching = false;
+            Repaint();
+        }
+    }
+
+    private async Task<string> DownloadProfileImageAsync(
+    TMDBPersonSearchResult person,
+    ImportCategory category)
+    {
+        if (string.IsNullOrEmpty(person.profile_path))
+            return null;
+
+        string categoryFolder = category.ToString();
+
+        string directoryPath =
+            $"{ImportedImagesFolder}/{categoryFolder}";
+
+        string assetPath =
+            $"{directoryPath}/{person.id}.png";
+
+        // Reuse an existing image instead of downloading it again.
+        Texture2D existingTexture =
+            AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+
+        if (existingTexture != null)
+            return assetPath;
+
+        Directory.CreateDirectory(directoryPath);
+
+        string imageUrl =
+            $"{ImageBaseUrl}{person.profile_path}";
+
+        using (UnityWebRequest request =
+               UnityWebRequestTexture.GetTexture(imageUrl))
+        {
+            await SendRequestAsync(request);
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogWarning(
+                    $"Failed to download image for {person.name}: " +
+                    request.error
+                );
+
+                return null;
+            }
+
+            Texture2D texture =
+                DownloadHandlerTexture.GetContent(request);
+
+            byte[] imageBytes = texture.EncodeToPNG();
+
+            File.WriteAllBytes(assetPath, imageBytes);
+
+            UnityEngine.Object.DestroyImmediate(texture);
         }
 
-        EditorUtility.SetDirty(_targetAsset);
-        AssetDatabase.SaveAssets();
-
-        _statusMessage =
-            $"Imported {finalPeople.Count} people into {_category}. " +
-            $"New entries added: {finalPeople.Count - (append ? existingPeople?.Length ?? 0 : 0)}.";
-
-        Debug.Log(
-            $"TMDB Importer: Updated {_category} in {_targetAsset.name}."
+        AssetDatabase.ImportAsset(
+            assetPath,
+            ImportAssetOptions.ForceUpdate
         );
+
+        TextureImporter importer =
+            AssetImporter.GetAtPath(assetPath) as TextureImporter;
+
+        if (importer != null)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.maxTextureSize = 512;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Compressed;
+
+            importer.SaveAndReimport();
+        }
+
+        return assetPath;
     }
 
     private class PersonSearchEntry
@@ -503,6 +661,7 @@ public class TMDBPersonImporterWindow : EditorWindow
         public string name;
         public string known_for_department;
         public TMDBKnownForItem[] known_for;
+        public string profile_path;
     }
 
     [Serializable]
