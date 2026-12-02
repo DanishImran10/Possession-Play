@@ -18,24 +18,15 @@ public class NetworkGameController : MonoBehaviour
     [SerializeField] private bool _runAsSinglePlayer;
 #endif
 
+    private bool _isGameplaySceneLoading;
+
     private void Start()
     {
-        _startServer.onClick.AddListener(() =>
-            NetworkManager.Singleton.StartServer());
-
-        _startHost.onClick.AddListener(() =>
-        {
-#if UNITY_EDITOR
-            NetworkManager.Singleton.NetworkConfig.NetworkTransport = _runAsSinglePlayer ? _singlePlayerTransport : _unityTransport;
+#if UNITY_SERVER
+        RunServer();
 #else
-            NetworkManager.Singleton.NetworkConfig.NetworkTransport = _unityTransport;
+        InitializeButtons();
 #endif
-            NetworkManager.Singleton.StartHost();
-        });
-
-        _startClient.onClick.AddListener(() =>
-            NetworkManager.Singleton.StartClient());
-
 
         NetworkManager.Singleton.OnClientConnectedCallback += (ulong clientId) =>
         {
@@ -64,6 +55,44 @@ public class NetworkGameController : MonoBehaviour
 
     private void LoadGameplayScene()
     {
+        if (_isGameplaySceneLoading)
+            return;
+
+        _isGameplaySceneLoading = true;
         NetworkManager.Singleton.SceneManager.LoadScene("Gameplay", LoadSceneMode.Single);
+    }
+
+    private void SetNetworkTransport(NetworkTransport transport)
+    {
+        NetworkManager.Singleton.NetworkConfig.NetworkTransport = transport; 
+    }
+
+    private void InitializeButtons()
+    {
+        _startServer.onClick.AddListener(() => RunServer());
+        _startHost.onClick.AddListener(() => RunHost());
+        _startClient.onClick.AddListener(() => RunClient());
+    }
+
+    private void RunServer()
+    {
+        SetNetworkTransport(_unityTransport);
+        NetworkManager.Singleton.StartServer();
+    }
+
+    private void RunHost()
+    {
+#if UNITY_EDITOR
+        SetNetworkTransport(_runAsSinglePlayer ? _singlePlayerTransport : _unityTransport);
+#else
+        SetNetworkTransport(_unityTransport);
+#endif
+        NetworkManager.Singleton.StartHost();
+    }
+
+    private void RunClient()
+    {
+        SetNetworkTransport(_unityTransport);
+        NetworkManager.Singleton.StartClient();
     }
 }
