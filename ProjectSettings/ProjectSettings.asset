@@ -832,6 +832,7 @@ PlayerSettings:
   webWasm2023: 0
   scriptingDefineSymbols:
     Android: SENTIS_ANALYTICS_ENABLED
+    Server: ENABLE_PLAYFABSERVER_API
     Standalone: SENTIS_ANALYTICS_ENABLED
   additionalCompilerArguments: {}
   platformArchitecture: {}
@@ -941,6 +942,6 @@ PlayerSettings:
   hmiLoadingImage: {fileID: 0}
   platformRequiresReadableAssets: 0
   virtualTexturingSupportEnabled: 0
-  insecureHttpOption: 0
+  insecureHttpOption: 2
   androidVulkanDenyFilterList: []
   androidVulkanAllowFilterList: []
