@@ -25,11 +25,37 @@ public class NetworkGameController : MonoBehaviour
         NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
         NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
 
-#if UNITY_SERVER
-        RunServer();
-#else
+#if !UNITY_SERVER
         InitializeButtons();
 #endif
+    }
+
+    public bool StartDedicatedServer(int serverListeningPort)
+    {
+        if (serverListeningPort < 1 || serverListeningPort > ushort.MaxValue)
+        {
+            Debug.LogError($"Invalid server port: {serverListeningPort}");
+            return false;
+        }
+
+        // The server listens on all available network interfaces.
+        _unityTransport.SetConnectionData(
+            "0.0.0.0",
+            (ushort)serverListeningPort,
+            "0.0.0.0"
+        );
+
+        SetNetworkTransport(_unityTransport);
+
+        if (!TryRunServer())
+        {
+            Debug.LogError("Failed to start dedicated server!");
+            return false;
+        }
+
+        Debug.Log($"Dedicated server started on port {serverListeningPort}");
+
+        return true;
     }
 
     private void LoadGameplayScene()
@@ -48,19 +74,23 @@ public class NetworkGameController : MonoBehaviour
 
     private void InitializeButtons()
     {
-        _startServer.onClick.AddListener(() => RunServer());
-        _startHost.onClick.AddListener(() => RunHost());
-        _startClient.onClick.AddListener(() => RunClient());
+        _startServer.onClick.AddListener(() => TryRunServer());
+        _startHost.onClick.AddListener(() => TryRunHost());
+        _startClient.onClick.AddListener(() => TryRunClient());
     }
 
-    private void RunServer()
+    private bool TryRunServer()
     {
         SetNetworkTransport(_unityTransport);
         if (!NetworkManager.Singleton.StartServer())
+        {
             Debug.LogError("Failed to start server!");
+            return false;
+        }
+        return true;
     }
 
-    private void RunHost()
+    private bool TryRunHost()
     {
 #if UNITY_EDITOR
         SetNetworkTransport(_runAsSinglePlayer ? _singlePlayerTransport : _unityTransport);
@@ -68,14 +98,29 @@ public class NetworkGameController : MonoBehaviour
         SetNetworkTransport(_unityTransport);
 #endif
         if (!NetworkManager.Singleton.StartHost())
+        {
             Debug.LogError("Failed to start host!");
+            return false;
+        }
+        return true;
     }
 
-    private void RunClient()
+    private bool TryRunClient()
     {
         SetNetworkTransport(_unityTransport);
+
+        //For testing purposes, port will eventually be provided by Matchmaker
+        _unityTransport.SetConnectionData(
+            "127.0.0.1",
+            56100
+        );
+
         if (!NetworkManager.Singleton.StartClient())
+        {
             Debug.LogError("Failed to start client!");
+            return false;
+        }
+        return true;
     }
 
     private void OnClientConnected(ulong clientId)
