@@ -6,38 +6,33 @@ using System.Threading.Tasks;
 
 public class AuthenticationManager : MonoBehaviour
 {
-    public static AuthenticationManager Instance { get; private set; }
+    private Task _initializationTask;
 
-    private bool _isAuthenticated;
-    public bool IsAuthenticated => _isAuthenticated;
+    public bool IsAuthenticated { get; private set; }
+
+    public Task EnsureAuthenticatedAsync()
+    {
+        return _initializationTask ??= InitializeInternalAsync();
+    }
 
     private void Awake()
     {
-        if (Instance == null)
-            Instance = this;
-        else
-            Destroy(this);
-
-        InitializeAsync();
+        _initializationTask = InitializeInternalAsync();
     }
 
-    public async Task InitializeAsync()
+    private async Task InitializeInternalAsync()
     {
         await UnityServices.InitializeAsync();
 
-        if (!AuthenticationService.Instance
-                .IsSignedIn)
+        if (!AuthenticationService.Instance.IsSignedIn)
         {
             await AuthenticationService.Instance
                 .SignInAnonymouslyAsync();
         }
 
-        _isAuthenticated = true;
+        IsAuthenticated = true;
 
-        Debug.Log(
-            $"Player ID: " +
-            AuthenticationService.Instance.PlayerId
-        );
+        Debug.Log($"Player ID: {AuthenticationService.Instance.PlayerId}");
     }
 }
 #endif

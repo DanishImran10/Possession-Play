@@ -9,10 +9,15 @@ public class NetworkGameController : MonoBehaviour
 {
     [SerializeField] private Button _startServer;
     [SerializeField] private Button _startHost;
-    [SerializeField] private Button _startClient;
+    [SerializeField] private Button _findMatch;
+    [SerializeField] private Button _cancelMatch;
     [SerializeField] private GameplayConfigs _gameplayConfigs;
     [SerializeField] private UnityTransport _unityTransport;
     [SerializeField] private SinglePlayerTransport _singlePlayerTransport;
+
+#if !UNITY_SERVER
+    [SerializeField] private MatchmakingManager _matchmakingManager;
+#endif
 
 #if UNITY_EDITOR
     [SerializeField] private bool _runAsSinglePlayer;
@@ -58,6 +63,27 @@ public class NetworkGameController : MonoBehaviour
         return true;
     }
 
+    public bool ConnectToServer(string ip, ushort port)
+    {
+        if (NetworkManager.Singleton == null)
+        {
+            Debug.LogError("NetworkManager not found.");
+            return false;
+        }
+
+        if (NetworkManager.Singleton.IsListening)
+        {
+            Debug.LogWarning("NetworkManager is already listening.");
+            return false;
+        }
+
+        _unityTransport.SetConnectionData(ip, port);
+        
+        Debug.Log($"Connecting to {ip}:{port}");
+
+        return TryRunClient();
+    }
+
     private void LoadGameplayScene()
     {
         if (_isGameplaySceneLoading)
@@ -76,7 +102,11 @@ public class NetworkGameController : MonoBehaviour
     {
         _startServer.onClick.AddListener(() => TryRunServer());
         _startHost.onClick.AddListener(() => TryRunHost());
-        _startClient.onClick.AddListener(() => TryRunClient());
+
+#if !UNITY_SERVER
+        _findMatch.onClick.AddListener(async() => await _matchmakingManager.StartMatchmakingAsync());
+        _cancelMatch.onClick.AddListener(async () => await _matchmakingManager.CancelMatchmakingAsync());
+#endif
     }
 
     private bool TryRunServer()
@@ -108,13 +138,6 @@ public class NetworkGameController : MonoBehaviour
     private bool TryRunClient()
     {
         SetNetworkTransport(_unityTransport);
-
-        //For testing purposes, port will eventually be provided by Matchmaker
-        _unityTransport.SetConnectionData(
-            "127.0.0.1",
-            56100
-        );
-
         if (!NetworkManager.Singleton.StartClient())
         {
             Debug.LogError("Failed to start client!");
