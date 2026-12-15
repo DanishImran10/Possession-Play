@@ -234,14 +234,15 @@ public class MatchmakingManager : MonoBehaviour
         if (!_isSearching)
             return;
 
+        // Cache the ticketId in case, matchmaking is cancelled immediately.
+        string ticketId = _ticketId;
+
         // Stop the local polling loop.
         _matchmakingCts?.Cancel();
 
         // Remove the ticket from Matchmaker.
-        if (!string.IsNullOrEmpty(_ticketId))
-        {
-            await DeleteTicketAsync(_ticketId);
-        }
+        if (!string.IsNullOrEmpty(ticketId))
+            await DeleteTicketAsync(ticketId);
     }
 
     private async Task DeleteTicketAsync(string ticketId)

@@ -112,7 +112,7 @@ Material:
     - _DstBlendAlpha: 0
     - _EdgeWidth: 0.5
     - _EnvironmentReflections: 1
-    - _Falloff: 5
+    - _Falloff: 1.5
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
