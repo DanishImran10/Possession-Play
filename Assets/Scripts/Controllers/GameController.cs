@@ -6,7 +6,6 @@ using UnityEngine;
 
 public class GameController : NetworkBehaviour
 {
-    [SerializeField] private string _accessToken;
     [SerializeField] private Camera _camera;
     [SerializeField] private MovieDataConfigs _movieDataConfigs;
     [SerializeField] private MoviePuzzleConfigs _moviePuzzleConfigs;
@@ -50,7 +49,7 @@ public class GameController : NetworkBehaviour
 
         if (IsClient)
         {
-            _tMDBClient = new TMDBClient(_accessToken);
+            _tMDBClient = new TMDBClient(RemoteConfigController.Instance.GetRemoteConfigValue<string>("TMDB_API_KEY", ""));
 
             _inputController.Initialize(_camera, this);
             _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
