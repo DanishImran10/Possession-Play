@@ -1,11 +1,14 @@
-#if !UNITY_SERVER
 using UnityEngine;
+
+#if !UNITY_SERVER
 using Unity.Services.Core;
 using Unity.Services.Authentication;
 using System.Threading.Tasks;
+#endif
 
 public class AuthenticationManager : MonoBehaviour
 {
+#if !UNITY_SERVER
     private Task _initializationTask;
 
     public bool IsAuthenticated { get; private set; }
@@ -34,5 +37,5 @@ public class AuthenticationManager : MonoBehaviour
 
         Debug.Log($"Player ID: {AuthenticationService.Instance.PlayerId}");
     }
-}
 #endif
+}

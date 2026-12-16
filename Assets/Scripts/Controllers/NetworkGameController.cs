@@ -15,10 +15,7 @@ public class NetworkGameController : MonoBehaviour
     [SerializeField] private GameplayConfigs _gameplayConfigs;
     [SerializeField] private UnityTransport _unityTransport;
     [SerializeField] private SinglePlayerTransport _singlePlayerTransport;
-
-#if !UNITY_SERVER
     [SerializeField] private MatchmakingManager _matchmakingManager;
-#endif
 
 #if UNITY_EDITOR
     [SerializeField] private bool _runAsSinglePlayer;

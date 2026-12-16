@@ -1,10 +1,12 @@
+using UnityEngine;
+
 #if !UNITY_SERVER
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using UnityEngine;
 using UnityEngine.Networking;
 using Unity.Services.Authentication;
+#endif
 
 public class MatchmakingManager : MonoBehaviour
 {
@@ -17,6 +19,7 @@ public class MatchmakingManager : MonoBehaviour
     [SerializeField] private NetworkGameController _networkGameController;
     [SerializeField] private AuthenticationManager _authenticationManager;
 
+#if !UNITY_SERVER
     private string _ticketId;
 
     private CancellationTokenSource _matchmakingCts;
@@ -314,5 +317,5 @@ public class MatchmakingManager : MonoBehaviour
         public int port;
         public string matchId;
     }
-}
 #endif
+}

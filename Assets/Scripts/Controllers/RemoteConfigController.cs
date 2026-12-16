@@ -1,6 +1,9 @@
-using System.Threading.Tasks;
-using Unity.Services.RemoteConfig;
 using UnityEngine;
+using Unity.Services.RemoteConfig;
+
+#if !UNITY_SERVER
+using System.Threading.Tasks;
+#endif
 
 public class RemoteConfigController : MonoBehaviour
 {
@@ -11,6 +14,7 @@ public class RemoteConfigController : MonoBehaviour
 
     [SerializeField] private AuthenticationManager _authenticationManager;
 
+#if !UNITY_SERVER
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -43,6 +47,7 @@ public class RemoteConfigController : MonoBehaviour
     {
         Debug.Log("AppConfig fetched: " + RemoteConfigService.Instance.appConfig.config.ToString());
     }
+#endif
 
     public T GetRemoteConfigValue<T>(string key, T defaultValue)
     {
