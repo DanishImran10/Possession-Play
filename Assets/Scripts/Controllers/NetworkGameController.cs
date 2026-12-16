@@ -9,6 +9,7 @@ public class NetworkGameController : MonoBehaviour
 {
     [SerializeField] private Button _startServer;
     [SerializeField] private Button _startHost;
+    [SerializeField] private Button _startClient;
     [SerializeField] private Button _findMatch;
     [SerializeField] private Button _cancelMatch;
     [SerializeField] private GameplayConfigs _gameplayConfigs;
@@ -49,8 +50,6 @@ public class NetworkGameController : MonoBehaviour
             (ushort)serverListeningPort,
             "0.0.0.0"
         );
-
-        SetNetworkTransport(_unityTransport);
 
         if (!TryRunServer())
         {
@@ -102,6 +101,7 @@ public class NetworkGameController : MonoBehaviour
     {
         _startServer.onClick.AddListener(() => TryRunServer());
         _startHost.onClick.AddListener(() => TryRunHost());
+        _startClient.onClick.AddListener(() => TryRunClient());
 
 #if !UNITY_SERVER
         _findMatch.onClick.AddListener(async() => await _matchmakingManager.StartMatchmakingAsync());
