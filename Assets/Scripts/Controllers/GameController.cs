@@ -37,6 +37,7 @@ public class GameController : NetworkBehaviour
     public event Action onGameConclusion;
     public event Action onRoomAbandoned;
     public event Action<PlayerState> onRematchStatusChange;
+    public event Action onRematch;
 
     protected override void OnInSceneObjectsSpawned()
     {
@@ -67,7 +68,12 @@ public class GameController : NetworkBehaviour
         _playersDataList.OnListChanged += PlayersDataList_OnListChanged;
 
         if (IsClient)
-            PingReadyStatusServerRpc();
+            PingReadyStatus();
+    }
+
+    private void PingReadyStatus()
+    {
+        PingReadyStatusServerRpc();
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -436,7 +442,39 @@ public class GameController : NetworkBehaviour
 
     private void StartRematch()
     {
-        // Cleanup then begin a new match
+        ServerCleanup();
+        StartRematchClientRpc();
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void StartRematchClientRpc()
+    {
+        Cleanup();
+        
+        onRematch?.Invoke();
+        PingReadyStatus();
+    }
+
+    private void Cleanup()
+    {
+        _gridController.Cleanup();
+    }
+
+    private void ServerCleanup()
+    {
+        Cleanup();
+
+        for (int i = 0; i < _playersDataList.Count; i++)
+        {
+            _playersDataList[i].UpdateScore(0);
+            _playersDataList[i].UpdateTimer(_gameplayConfigs.eachTurnTimeInSecs);
+            _playersDataList[i].UpdatePlayerState(PlayerState.Initializing);
+        }
+
+        _readyClientsCount = 0;
+        _hasGameConcluded = false;
+
+        _currentPlayer.Value = Turn.Player1;
     }
 }
 

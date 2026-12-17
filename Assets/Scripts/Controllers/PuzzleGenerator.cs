@@ -7,17 +7,21 @@ public class PuzzleGenerator
 {
     private MovieDataConfigs _dataConfigs;
     private MoviePuzzleConfigs _puzzleConfigs;
+    private MoviePuzzleData[] _puzzleData;
+
 
     public PuzzleGenerator(MovieDataConfigs movieDataConfigs, MoviePuzzleConfigs moviePuzzleConfigs)
     {
         _dataConfigs = movieDataConfigs;
         _puzzleConfigs = moviePuzzleConfigs;
+
+        _puzzleData = new MoviePuzzleData[_puzzleConfigs.GetGridSize()];
+        for (int i = 0; i < _puzzleData.Length; i++)
+            _puzzleData[i] = new MoviePuzzleData();
     }
 
     public MoviePuzzleData[] GeneratePuzzleData()
     {
-        MoviePuzzleData[] puzzleData = new MoviePuzzleData[_puzzleConfigs.GetGridSize()];
-
         int puzzleDataIndex = 0;
         foreach (var element in _puzzleConfigs.CategoryInfoArray)
         {
@@ -27,14 +31,14 @@ public class PuzzleGenerator
             {
                 var dataByCategory = _dataConfigs.GetDataByCategory(element.category);
                 var entry = dataByCategory.data[randomIndices[i]];
-                var cell = new MoviePuzzleData(dataByCategory.category, entry.Id, entry.Name);
-                puzzleData[puzzleDataIndex] = cell;
+
+                _puzzleData[puzzleDataIndex].Initialize(dataByCategory.category, entry.Id, entry.Name);
                 puzzleDataIndex++;
             }
         }
         
-        ShufflePuzzleArray(puzzleData);
-        return puzzleData;
+        ShufflePuzzleArray(_puzzleData);
+        return _puzzleData;
     }
 
     private int GetRandomIndex(MovieCategory category)
@@ -184,7 +188,7 @@ public class MoviePuzzleData : INetworkSerializable
 
     public MoviePuzzleData() { }
 
-    public MoviePuzzleData(MovieCategory _category, int _conditionId, string _displayName)
+    public void Initialize(MovieCategory _category, int _conditionId, string _displayName)
     {
         category = _category;
         conditionId = _conditionId;

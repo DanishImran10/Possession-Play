@@ -6,18 +6,23 @@ public class HexGridData
 {
     private HexData[] _hexDataArray;
 
+    public HexGridData(int gridSize)
+    {
+        _hexDataArray = new HexData[gridSize];
+
+        for (int i = 0; i < _hexDataArray.Length; i++)
+            _hexDataArray[i] = new HexData();
+
+        EstablishNeighbors();
+    }
+
     public HexData[] GenerateHexData(MoviePuzzleData[] puzzleData)
     {
-        _hexDataArray = new HexData[puzzleData.Length];
-
         for (int i = 0; i < puzzleData.Length; i++)
         {
             var cell = puzzleData[i];
-            var hexData = new HexData(cell.category, cell.conditionId, cell.displayName, i);
-            _hexDataArray[i] = hexData;
+            _hexDataArray[i].Initialize(cell.category, cell.conditionId, cell.displayName, i);
         }
-
-        EstablishNeighbors();
         return _hexDataArray;
     }
 
@@ -116,14 +121,13 @@ public class HexData
     public HexOwner hexOwner;
     public HexData[] NeighborHexes;
 
-    public HexData(MovieCategory _category, int _conditionId, string _name, int _hexIndex)
+    public void Initialize(MovieCategory _category, int _conditionId, string _name, int _hexIndex)
     {
         category = _category;
         conditionId = _conditionId;
         name = _name;
         hexIndex = _hexIndex;
         hexOwner = HexOwner.Neutral;
-        NeighborHexes = null;
     }
 }
 

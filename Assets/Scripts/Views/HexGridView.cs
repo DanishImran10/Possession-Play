@@ -9,15 +9,16 @@ public class HexGridView : MonoBehaviour
     private HexTileViewConfigs _tileConfigs;
     private PosterCache _posterCache;
 
-    public void Initialize(HexTileViewConfigs hexTileViewConfigs, PosterCache posterCache)
+    public void Initialize(HexTileViewConfigs hexTileViewConfigs, PosterCache posterCache, int arraySize)
     {
         _tileConfigs = hexTileViewConfigs;
         _posterCache = posterCache;
+
+        _hexTilesArray = new HexTile[arraySize];
     }
 
     public void GenerateHexTiles(HexData[] HexDataArray)
     {
-        _hexTilesArray = new HexTile[HexDataArray.Length];
         for (int i = 0; i < HexDataArray.Length; i++)
         {
             HexData data = HexDataArray[i];
@@ -66,6 +67,12 @@ public class HexGridView : MonoBehaviour
                 return prefab;
         }
         return null;
+    }
+
+    public void Cleanup()
+    {
+        for (int i = _hexTilesArray.Length - 1; i >= 0; i--)
+            Destroy(_hexTilesArray[i].gameObject);
     }
 }
 
