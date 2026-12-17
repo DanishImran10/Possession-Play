@@ -96,14 +96,7 @@ public class PlayFabServerBootstrap : MonoBehaviour
     private void OnServerShutdown()
     {
         Debug.LogWarning("PlayFab requested server shutdown.");
-
-        if (NetworkManager.Singleton != null &&
-            NetworkManager.Singleton.IsListening)
-        {
-            NetworkManager.Singleton.Shutdown();
-        }
-
-        Application.Quit();
+        ServerLifecycleController.OnServerShutdown();
     }
 
     private void OnAgentError(string error)

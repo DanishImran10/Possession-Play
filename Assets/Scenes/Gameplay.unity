@@ -2198,7 +2198,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
-  _accessToken: eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhZTQ0YTBmNzVlOTIxMWI3NjBjMGJjYmZmZWU4NmRhYyIsIm5iZiI6MTc4ODk2MzA2OC4zMjQsInN1YiI6IjZhYTE2OGZjOGZiZmZhNjI4M2M5MzVmMCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.8UN6hs3zZCK8Ws3GljHu2_OmdfpD69AGiOqJgGwz1QI
   _camera: {fileID: 330585545}
   _movieDataConfigs: {fileID: 11400000, guid: 1f4f63866c278974ab0d4bf06444364f, type: 2}
   _moviePuzzleConfigs: {fileID: 11400000, guid: da5833e982a23994fbc77431110bd0af, type: 2}
@@ -2561,7 +2560,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 2}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1971432068
 MonoBehaviour:
