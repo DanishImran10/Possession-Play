@@ -3,6 +3,7 @@ using System.Collections;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class GameController : NetworkBehaviour
 {
@@ -33,6 +34,9 @@ public class GameController : NetworkBehaviour
     public event Action<Turn, bool> onTurnChange;
     public event Action onClaimFailure;
     public event Action onTurnMissed;
+    public event Action onGameConclusion;
+    public event Action onRoomAbandoned;
+    public event Action<PlayerState> onRematchStatusChange;
 
     protected override void OnInSceneObjectsSpawned()
     {
@@ -75,6 +79,9 @@ public class GameController : NetworkBehaviour
             if (id == clientId)
             {
                 _readyClientsCount++;
+
+                int clientPlayerDataIndex = GetPlayerDataIndex(clientId);
+                _playersDataList[clientPlayerDataIndex] = _playersDataList[clientPlayerDataIndex].UpdatePlayerState(PlayerState.Playing);
                 
                 if (_readyClientsCount == NetworkManager.Singleton.ConnectedClientsList.Count)
                     LoadGame();
@@ -107,7 +114,8 @@ public class GameController : NetworkBehaviour
     {
         foreach (var clientPlayer in _clientPlayerIdsList)
         {
-            PlayerData playerData = new PlayerData(clientPlayer.player, clientPlayer.player.ToString(), 0, _gameplayConfigs.eachTurnTimeInSecs);
+            PlayerData playerData = new PlayerData(clientPlayer.player, clientPlayer.player.ToString(), 0, 
+                _gameplayConfigs.eachTurnTimeInSecs, PlayerState.Initializing);
             _playersDataList.Add(playerData);
         }
     }    
@@ -136,6 +144,25 @@ public class GameController : NetworkBehaviour
             onScoreChange?.Invoke(_playersDataList);
         if (prevValue.timer != currentValue.timer)
             onTimerChange?.Invoke(_playersDataList);
+
+        if (prevValue.playerState != currentValue.playerState)
+        {
+            if (currentValue.playerState == PlayerState.Lobbying)
+            {
+                //If local client's state changed
+                if (_clientPlayerIdsList[GetClientPlayerIndex(NetworkManager.Singleton.LocalClientId)].player == prevValue.player)
+                    ReturnToLobbyScene();
+                else
+                    RoomAbandonedByOtherClient();
+            }
+
+            //If local client's state changed
+            if (_clientPlayerIdsList[GetClientPlayerIndex(NetworkManager.Singleton.LocalClientId)].player == prevValue.player)
+            {
+                if (currentValue.playerState == PlayerState.Rematching || currentValue.playerState == PlayerState.Waiting)
+                    RematchStatusChanged();
+            }
+        }
     }
 
     public void InputClickReceived(Vector3 position)
@@ -166,6 +193,7 @@ public class GameController : NetworkBehaviour
         _gridController.UnselectCurrentTile(player);
         onHexSelectedOrDeselected?.Invoke(false, null);
     }
+    public void UnselectTile() => UnselectCurrentTile(_currentPlayer.Value);
 
     public void ValidateMovieSelection(MovieData movieData)
     {
@@ -245,6 +273,19 @@ public class GameController : NetworkBehaviour
         return -1;
     }
 
+    private int GetPlayerDataIndex(ulong clientId)
+    {
+        int clientPlayerIndex = GetClientPlayerIndex(clientId);
+        Turn player = _clientPlayerIdsList[clientPlayerIndex].player;
+        
+        for (int i = 0; i < _playersDataList.Count; i++)
+        {
+            if (_playersDataList[i].player == player)
+                return i;
+        }
+        return -1;
+    }
+
     private int GetClientPlayerIndex(ulong clientId)
     {
         for (int i = 0; i < _clientPlayerIdsList.Count; i++)
@@ -300,10 +341,103 @@ public class GameController : NetworkBehaviour
             totalScore += playerData.score;
 
         if (totalScore == _moviePuzzleConfigs.GetGridSize())
+        {
             _hasGameConcluded = true;
+
+            for (int i = 0; i < _playersDataList.Count; i++)
+                _playersDataList[i].UpdatePlayerState(PlayerState.Waiting);
+
+            OnGameConcludedClientRpc();
+        }
     }
 
-    public void UnselectTile() => UnselectCurrentTile(_currentPlayer.Value);
+    [Rpc(SendTo.ClientsAndHost)]
+    private void OnGameConcludedClientRpc()
+    {
+        onGameConclusion?.Invoke();
+    }
+
+    public void ReturnToLobby()
+    {
+        if (NetworkManager.Singleton.IsListening)
+            ReturnToLobbyServerRpc();
+        else
+            ReturnToLobbyScene();
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void ReturnToLobbyServerRpc(RpcParams rpcParams = default)
+    {
+        // Validate if the match has ended
+        if (!_hasGameConcluded)
+            return;
+
+        int returningClientPlayerDataIndex = GetPlayerDataIndex(rpcParams.Receive.SenderClientId);
+        _playersDataList[returningClientPlayerDataIndex] = _playersDataList[returningClientPlayerDataIndex].UpdatePlayerState(PlayerState.Lobbying);
+
+#if UNITY_SERVER
+        ServerLifecycleController.OnServerShutdown();
+#endif
+    }
+
+    private void ReturnToLobbyScene()
+    {
+        SceneManager.LoadScene(0);
+    }
+
+    private void RoomAbandonedByOtherClient()
+    {
+        onRoomAbandoned?.Invoke();
+    }
+
+    public void ProposeOrCancelRematch()
+    {
+        RematchRequestServerRpc();
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RematchRequestServerRpc(RpcParams rpcParams = default)
+    {
+        // Validate if the match has ended
+        if (!_hasGameConcluded)
+            return;
+
+        int clientPlayerDataIndex = GetPlayerDataIndex(rpcParams.Receive.SenderClientId);
+
+        // Toggle Rematching Status
+        if (_playersDataList[clientPlayerDataIndex].playerState == PlayerState.Rematching)
+            _playersDataList[clientPlayerDataIndex] = _playersDataList[clientPlayerDataIndex].UpdatePlayerState(PlayerState.Waiting);
+        else
+        {
+            _playersDataList[clientPlayerDataIndex] = _playersDataList[clientPlayerDataIndex].UpdatePlayerState(PlayerState.Rematching);
+            TryStartRematch();
+        }
+    }
+
+    private void RematchStatusChanged()
+    {
+        ulong clientId = NetworkManager.Singleton.LocalClientId;
+        PlayerState currentState = _playersDataList[GetPlayerDataIndex(clientId)].playerState;
+
+        onRematchStatusChange?.Invoke(currentState);
+    }
+
+    private bool TryStartRematch()
+    {
+        foreach (var playerData in _playersDataList)
+        {
+            if (playerData.playerState != PlayerState.Rematching)
+                return false;
+        }
+
+        StartRematch();
+        return true;
+    }
+
+    private void StartRematch()
+    {
+        // Cleanup then begin a new match
+    }
 }
 
 public enum Turn
@@ -312,36 +446,54 @@ public enum Turn
     Player2,
 }
 
+public enum PlayerState
+{
+    Initializing,
+    Playing,
+    Waiting,
+    Lobbying,
+    Rematching,
+}
+
 public struct PlayerData : IEquatable<PlayerData>, INetworkSerializeByMemcpy
 {
     public Turn player;
     public FixedString32Bytes name;
     public int score;
     public float timer;
+    public PlayerState playerState;
 
-    public PlayerData(Turn turn, string playerName, int playerScore, float time)
+    public PlayerData(Turn turn, string playerName, int playerScore, float time, PlayerState state)
     {
         player = turn;
         name = playerName;
         score = playerScore;
         timer = time;
+        playerState = state;
     }
 
     public bool Equals(PlayerData other)
     {
         return player == other.player && name == other.name 
-            && score == other.score && timer == other.timer;
+            && score == other.score && timer == other.timer
+            && playerState == other.playerState;
     }
 
     public PlayerData UpdateScore(int score)
     {
-        PlayerData data = new PlayerData(this.player, this.name.ToString(), score, this.timer);
+        PlayerData data = new PlayerData(this.player, this.name.ToString(), score, this.timer, this.playerState);
         return data;
     }
 
     public PlayerData UpdateTimer(float timer)
     {
-        PlayerData data = new PlayerData(this.player, this.name.ToString(), this.score, timer);
+        PlayerData data = new PlayerData(this.player, this.name.ToString(), this.score, timer, this.playerState);
+        return data;
+    }
+
+    public PlayerData UpdatePlayerState(PlayerState state)
+    {
+        PlayerData data = new PlayerData(this.player, this.name.ToString(), this.score, this.timer, state);
         return data;
     }
 }
