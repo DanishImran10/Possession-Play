@@ -18,18 +18,17 @@ public class GridController : NetworkBehaviour
         if (IsServer)
             _puzzleGenerator = puzzleGenerator;
 
-        HexUtilities.Initialize(hexGridConfigs, moviePuzzleConfigs);
+        int gridSize = moviePuzzleConfigs.GetGridSize();
 
-        _gridData = new HexGridData();
+        HexUtilities.Initialize(hexGridConfigs, moviePuzzleConfigs);
+        _gridData = new HexGridData(gridSize);
 
         if (IsClient)
         {
             SpriteResolver.Initialize(movieDataConfigs);
-
-            _hexGridView.Initialize(hexTileViewConfigs, posterCache);
+            _hexGridView.Initialize(hexTileViewConfigs, posterCache, gridSize);
         }
     }
-
 
     public void LoadGame(Turn currentPlayer)
     {
@@ -134,4 +133,11 @@ public class GridController : NetworkBehaviour
 
     public HexData GetSelectedHex() => _gridData.GetHex(_currentlySelectedHexIndex);
     public int GetPlayerScore(Turn player) => _gridData.GetPlayerScore(player);
+
+
+    public void Cleanup()
+    {
+        if (IsClient)
+            _hexGridView.Cleanup();
+    }
 }

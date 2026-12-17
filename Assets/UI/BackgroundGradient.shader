@@ -62,7 +62,6 @@ Shader "Custom/URP/BilateralGradient"
             #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            // #include "Packages/com.unity.ugui/Runtime/Resources/UnityUI.cginc"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _EdgeColor;
@@ -158,10 +157,15 @@ Shader "Custom/URP/BilateralGradient"
                 finalColor.a *= texColor.a * input.color.a;
 
                 #ifdef UNITY_UI_CLIP_RECT
-                    finalColor.a *= UnityGet2DClipping(
+                    float2 inside = step(
+                        _ClipRect.xy,
+                        input.positionSS.xy
+                    ) * step(
                         input.positionSS.xy,
-                        _ClipRect
+                        _ClipRect.zw
                     );
+
+                    finalColor.a *= inside.x * inside.y;
                 #endif
 
                 #ifdef UNITY_UI_ALPHACLIP

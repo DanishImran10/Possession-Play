@@ -9,15 +9,21 @@ public class InputController : MonoBehaviour
     private Camera _camera;
     private GameController _gameController;
     private readonly List<RaycastResult> _raycastResults = new();
+    private bool _isInitialized;
 
     public void Initialize(Camera camera, GameController gameController)
     {
         _camera = camera;
         _gameController = gameController;
+
+        _isInitialized = true;
     }
 
     public void Update()
     {
+        if (!_isInitialized)
+            return;
+
         Tick();
     }
 
