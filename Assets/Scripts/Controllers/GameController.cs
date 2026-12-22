@@ -153,15 +153,6 @@ public class GameController : NetworkBehaviour
 
         if (prevValue.playerState != currentValue.playerState)
         {
-            if (currentValue.playerState == PlayerState.Lobbying)
-            {
-                //If local client's state changed
-                if (_clientPlayerIdsList[GetClientPlayerIndex(NetworkManager.Singleton.LocalClientId)].player == prevValue.player)
-                    ReturnToLobbyScene();
-                else
-                    RoomAbandonedByOtherClient();
-            }
-
             //If local client's state changed
             if (_clientPlayerIdsList[GetClientPlayerIndex(NetworkManager.Singleton.LocalClientId)].player == prevValue.player)
             {
@@ -381,9 +372,21 @@ public class GameController : NetworkBehaviour
         int returningClientPlayerDataIndex = GetPlayerDataIndex(rpcParams.Receive.SenderClientId);
         _playersDataList[returningClientPlayerDataIndex] = _playersDataList[returningClientPlayerDataIndex].UpdatePlayerState(PlayerState.Lobbying);
 
+        // Sent as an RPC because a NetworkList change waits for the next network tick,
+        // by which time the host has already unloaded this scene (or the server has shut down)
+        PlayerReturnedToLobbyClientRpc(rpcParams.Receive.SenderClientId);
 #if UNITY_SERVER
         ServerLifecycleController.OnServerShutdown();
 #endif
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void PlayerReturnedToLobbyClientRpc(ulong returningClientId)
+    {
+        if (returningClientId == NetworkManager.Singleton.LocalClientId)
+            ReturnToLobbyScene();
+        else
+            RoomAbandonedByOtherClient();
     }
 
     private void ReturnToLobbyScene()
