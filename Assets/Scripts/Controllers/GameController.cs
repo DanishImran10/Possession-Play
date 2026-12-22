@@ -59,7 +59,7 @@ public class GameController : NetworkBehaviour
             _inputController.Initialize(_camera, this);
             _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
             _searchController.Initialize(_tMDBClient, _movieSearchConfigs);
-            _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs, _hexGridConfigs);
+            _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs, _hexGridConfigs, _moviePuzzleConfigs);
 
             OnTurnChange();
         }
