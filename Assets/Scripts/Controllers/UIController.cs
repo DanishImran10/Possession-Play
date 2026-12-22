@@ -12,12 +12,13 @@ public class UIController : MonoBehaviour
     [SerializeField] SearchPanel _searchPanel;
     [SerializeField] ScorePanel _scorePanel;
     [SerializeField] NotificationPanel _notificationPanel;
+    [SerializeField] GameOverPanel _gameOverPanel;
 
     private GameController _gameController;
     private HexGridConfigs _gridConfigs;
 
     public void Initialize(GameController gameController, SearchController searchController, PosterCache posterCache, MovieSearchConfigs searchConfigs,
-        HexGridConfigs gridConfigs)
+        HexGridConfigs gridConfigs, MoviePuzzleConfigs puzzleConfigs)
     {
         _gameController = gameController;
         _gridConfigs = gridConfigs;
@@ -25,6 +26,7 @@ public class UIController : MonoBehaviour
         _searchPanel.Initialize(this, searchController, posterCache, searchConfigs);
         _scorePanel.Initialize(_gameController.GetPlayersDataList());
         _notificationPanel.Initialize();
+        _gameOverPanel.Initialize(this, _gameController.GetPlayersDataList(), puzzleConfigs.GetGridSize());
 
         _gameController.onHexSelectedOrDeselected += SetActiveSearchPanel;
         _gameController.onTimerChange += UpdateScoreView;
@@ -32,6 +34,10 @@ public class UIController : MonoBehaviour
         _gameController.onTurnChange += UpdateGridOverlay;
         _gameController.onClaimFailure += OnClaimFailed;
         _gameController.onTurnMissed += OnTurnMissed;
+        _gameController.onGameConclusion += ShowGameOverPanel;
+        _gameController.onRoomAbandoned += RoomAbandoned;
+        _gameController.onRematchStatusChange += RematchStatusChanged;
+        _gameController.onRematch += RematchStarted;
     }
 
     private void SetActiveSearchPanel(bool state, string[] conditions)
@@ -69,4 +75,11 @@ public class UIController : MonoBehaviour
 
     private void OnClaimFailed() => _notificationPanel.Show(NotificationEvent.ClaimFailed);
     private void OnTurnMissed() => _notificationPanel.Show(NotificationEvent.TurnMissed);
+
+    public void OnLobbyClicked() => _gameController.ReturnToLobby();
+    public void OnRematchClicked() => _gameController.ProposeOrCancelRematch();
+    public void ShowGameOverPanel() => _gameOverPanel.Show();
+    private void RoomAbandoned() => _gameOverPanel.RoomAbandoned();
+    private void RematchStatusChanged(PlayerState state) => _gameOverPanel.RematchStatusChanged(state);
+    private void RematchStarted() => _gameOverPanel.Hide();
 }
