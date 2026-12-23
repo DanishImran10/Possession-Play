@@ -34,7 +34,9 @@ public class GridController : NetworkBehaviour
     {
         if (IsServer)
         {
+            Debug.Log("All clients are ready. Generating puzzle...");
             MoviePuzzleData[] puzzleData = _puzzleGenerator.GeneratePuzzleData();
+            Debug.Log("Puzzle generated. Sending it to clients.");
             StorePuzzleDataRpc(puzzleData);
         }
     }
