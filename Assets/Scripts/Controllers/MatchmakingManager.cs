@@ -16,6 +16,10 @@ public class MatchmakingManager : MonoBehaviour
     private const string QueueName =
         "PlayersQueue";
 
+    // Has a rule that only matches players with the same roomId
+    private const string PrivateQueueName =
+        "PrivateQueue";
+
     [SerializeField] private NetworkGameController _networkGameController;
     [SerializeField] private AuthenticationManager _authenticationManager;
 
@@ -30,7 +34,8 @@ public class MatchmakingManager : MonoBehaviour
 
     public event Action<MatchmakingStatus> OnStatusChanged;
 
-    public async Task StartMatchmakingAsync()
+    // Players are only matched with others in the same room if a roomId is given
+    public async Task StartMatchmakingAsync(string roomId = null)
     {
         if (_isSearching)
         {
@@ -53,6 +58,7 @@ public class MatchmakingManager : MonoBehaviour
             OnStatusChanged?.Invoke(MatchmakingStatus.CreatingTicket);
 
             _ticketId = await CreateTicketAsync(
+                roomId,
                 _matchmakingCts.Token
             );
 
@@ -85,18 +91,19 @@ public class MatchmakingManager : MonoBehaviour
     }
 
     private async Task<string> CreateTicketAsync(
+        string roomId,
         CancellationToken token)
     {
         var requestData = new CreateTicketRequest
         {
-            queueName = QueueName,
+            queueName = string.IsNullOrEmpty(roomId) ? QueueName : PrivateQueueName,
 
             players = new[]
             {
                 new TicketPlayer
                 {
                     id = AuthenticationService.Instance.PlayerId,
-                    customData = new TicketPlayerData()
+                    customData = new TicketPlayerData { roomId = roomId }
                 }
             }
         };
@@ -300,7 +307,10 @@ public class MatchmakingManager : MonoBehaviour
     }
 
     [Serializable]
-    private class TicketPlayerData { }
+    private class TicketPlayerData
+    {
+        public string roomId;
+    }
 
     [Serializable]
     private class CreateTicketResponse
@@ -331,4 +341,5 @@ public enum MatchmakingStatus
     Cancelling,
     Cancelled,
     Failed,
+    FriendLeft,
 }

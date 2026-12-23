@@ -15,32 +15,37 @@ MonoBehaviour:
   messagesArray:
   - status: 0
     title: Finding a match
-    description: Waiting for player 2 to join
+    description: Waiting for player to join
     showLoadingDots: 1
     canCancel: 1
   - status: 1
     title: Finding a match
-    description: Waiting for player 2 to join
+    description: Waiting for player to join
     showLoadingDots: 1
     canCancel: 1
   - status: 2
     title: Finding a match
-    description: Waiting for player 2 to join
+    description: Waiting for player to join
     showLoadingDots: 1
     canCancel: 1
   - status: 3
     title: Match found
-    description: Connecting to the game
+    description: Joining the match
     showLoadingDots: 1
     canCancel: 1
   - status: 4
     title: Cancelling
-    description: Taking you back to the lobby
+    description: Returning to lobby
     showLoadingDots: 1
     canCancel: 0
   - status: 6
     title: No match found
     description: Something went wrong. Please try again
+    showLoadingDots: 0
+    canCancel: 0
+  - status: 7
+    title: Friend left
+    description: Other player left the room
     showLoadingDots: 0
     canCancel: 0
   failedMessageDuration: 2.5

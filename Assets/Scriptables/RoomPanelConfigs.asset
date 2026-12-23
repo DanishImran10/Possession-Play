@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ce2558147e9cb843bb82204440a4b4f, type: 3}
+  m_Name: RoomPanelConfigs
+  m_EditorClassIdentifier: 
+  messagesArray:
+  - status: 0
+    description: Creating room
+    isError: 0
+  - status: 1
+    description: Share the code
+    isError: 0
+  - status: 2
+    description: Joining the room
+    isError: 0
+  - status: 5
+    description: No room found
+    isError: 1
+  - status: 6
+    description: Room already full
+    isError: 1
+  - status: 7
+    description: Something went wrong. Please try again
+    isError: 1
+  roomCodeLength: 6
+  emptyHexColor: {r: 1, g: 1, b: 1, a: 0.25}
+  codeHexColors:
+  - {r: 0.19215687, g: 0.49411765, b: 0.7529412, a: 1}
+  - {r: 0.84705883, g: 0.19607843, b: 0.28627452, a: 1}
+  copyText: Copy Code
+  copiedText: Copied!
+  copiedTextDuration: 1.5
+  messageColor: {r: 1, g: 1, b: 1, a: 1}
+  errorMessageColor: {r: 1, g: 0.55, b: 0.55, a: 1}
+  errorShakeDuration: 0.4
+  errorShakeStrength: 25

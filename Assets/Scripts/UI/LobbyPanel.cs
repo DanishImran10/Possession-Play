@@ -5,6 +5,8 @@ using UnityEngine.UI;
 public class LobbyPanel : MonoBehaviour
 {
     [SerializeField] private Button _findMatchButton;
+    [SerializeField] private Button _createRoomButton;
+    [SerializeField] private Button _joinRoomButton;
     [SerializeField] private CanvasGroup _screenGlow;
     [SerializeField] private LobbyPanelConfigs _panelConfigs;
 
@@ -14,6 +16,8 @@ public class LobbyPanel : MonoBehaviour
     {
         _lobbyUIController = lobbyUIController;
         _findMatchButton.onClick.AddListener(OnFindMatchClicked);
+        _createRoomButton.onClick.AddListener(OnCreateRoomClicked);
+        _joinRoomButton.onClick.AddListener(OnOpenJoinRoomClicked);
     }
 
     public void Show()
@@ -36,13 +40,11 @@ public class LobbyPanel : MonoBehaviour
         _screenGlow.alpha = _panelConfigs.glowMinAlpha;
         _screenGlow.DOFade(_panelConfigs.glowMaxAlpha, _panelConfigs.glowDuration)
             .SetEase(_panelConfigs.glowEase).SetLoops(-1, LoopType.Yoyo).SetTarget(this);
-
-        _findMatchButton.transform.localScale = Vector3.one;
-        _findMatchButton.transform.DOScale(_panelConfigs.buttonPulseScale, _panelConfigs.buttonPulseDuration)
-            .SetEase(_panelConfigs.buttonPulseEase).SetLoops(-1, LoopType.Yoyo).SetTarget(this);
     }
 
     private void OnFindMatchClicked() => _lobbyUIController.OnFindMatchClicked();
+    private void OnCreateRoomClicked() => _lobbyUIController.OnCreateRoomClicked();
+    private void OnOpenJoinRoomClicked() => _lobbyUIController.OnOpenJoinRoomClicked();
 
     private void OnDestroy() => DOTween.Kill(this);
 }
