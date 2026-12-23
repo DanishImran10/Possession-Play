@@ -96,7 +96,8 @@ public class MatchmakingPanel : MonoBehaviour
             sequence.Insert(unclaimTime, hexImage.DOColor(_panelConfigs.unclaimedHexColor, _panelConfigs.unclaimDuration));
         }
 
-        sequence.SetLoops(-1).SetTarget(this);
+        // Replayed from scratch instead of using SetLoops, because a loop rewinds every hex to its claimStartScale
+        sequence.OnComplete(PlayHexClaimAnimation).SetTarget(this);
     }
 
     private void PlayVersusAnimation()
