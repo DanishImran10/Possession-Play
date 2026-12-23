@@ -18,9 +18,9 @@ MonoBehaviour:
   zOffset: 1.6
   playerGridColors:
   - player: 0
-    color: {r: 0, g: 0.21176471, b: 0.7176471, a: 1}
+    color: {r: 0.19215687, g: 0.49411765, b: 0.7529412, a: 1}
   - player: 1
-    color: {r: 1.2641509, g: 0.0000000025116422, b: 0, a: 1}
+    color: {r: 0.84705883, g: 0.19607843, b: 0.28627452, a: 1}
   duration: 1
   initFalloff: 5
   finalFalloff: 1.5

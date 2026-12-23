@@ -7,6 +7,8 @@ using UnityEngine.SceneManagement;
 
 public class GameController : NetworkBehaviour
 {
+    private const string LobbySceneName = "Lobby";
+
     [SerializeField] private Camera _camera;
     [SerializeField] private MovieDataConfigs _movieDataConfigs;
     [SerializeField] private MoviePuzzleConfigs _moviePuzzleConfigs;
@@ -25,6 +27,7 @@ public class GameController : NetworkBehaviour
     private NetworkList<PlayerData> _playersDataList = new();
     private NetworkVariable<Turn> _currentPlayer = new(Turn.Player1);
     private bool _hasGameConcluded;
+    private bool _isReturningToLobby;
     private Coroutine _timerRoutine;
     private int _readyClientsCount;
 
@@ -356,6 +359,9 @@ public class GameController : NetworkBehaviour
 
     public void ReturnToLobby()
     {
+        if (_isReturningToLobby)
+            return;
+
         if (NetworkManager.Singleton.IsListening)
             ReturnToLobbyServerRpc();
         else
@@ -391,7 +397,28 @@ public class GameController : NetworkBehaviour
 
     private void ReturnToLobbyScene()
     {
-        SceneManager.LoadScene(0);
+        if (_isReturningToLobby)
+            return;
+
+        _isReturningToLobby = true;
+        StartCoroutine(ReturnToLobbySceneRoutine());
+    }
+
+    private IEnumerator ReturnToLobbySceneRoutine()
+    {
+        NetworkManager networkManager = NetworkManager.Singleton;
+        if (networkManager != null)
+        {
+            // Shutdown completes at the end of the frame, after the queued RPCs have been sent to the other client
+            networkManager.Shutdown();
+            yield return new WaitWhile(() => networkManager != null && networkManager.IsListening);
+
+            // The lobby scene has its own NetworkManager, so the persistent one must not outlive this scene
+            if (networkManager != null)
+                Destroy(networkManager.gameObject);
+        }
+
+        SceneManager.LoadScene(LobbySceneName);
     }
 
     private void RoomAbandonedByOtherClient()
