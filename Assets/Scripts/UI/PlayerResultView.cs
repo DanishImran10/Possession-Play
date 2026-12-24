@@ -10,23 +10,20 @@ public class PlayerResultView : MonoBehaviour
     [SerializeField] private TextMeshProUGUI possessionStats;
     [SerializeField] private Image possessionSlider;
 
-    private int _maxPossibleScore;
     private float _sliderGap;
 
-    public void Initialize(PlayerData playerData, int maxPossibleScore, float sliderGap)
+    public void Initialize(PlayerData playerData, float sliderGap)
     {
-        _maxPossibleScore = maxPossibleScore;
         _sliderGap = sliderGap;
-
-        Refresh(playerData);
     }
 
-    public void Refresh(PlayerData playerData)
+    public void Refresh(PlayerData playerData, int totalTilesClaimed)
     {
         playerName.text = playerData.name.ToString();
         playerScore.text = playerData.score.ToString();
 
-        double percentile = Math.Round((double)playerData.score / _maxPossibleScore, 2);
+        // A match can end by missed turns before anyone has claimed a tile
+        double percentile = totalTilesClaimed == 0 ? 0 : Math.Round((double)playerData.score / totalTilesClaimed, 2);
         possessionStats.text = percentile.ToString("P0");
         possessionSlider.fillAmount = CalculatePossessionFill((float)percentile, _sliderGap);
     }

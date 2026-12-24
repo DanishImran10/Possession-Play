@@ -15,8 +15,10 @@ public class GameOverPanel : MonoBehaviour
 
     private NetworkList<PlayerData> _playerDataList;
     private UIController _uiController;
+    private int _winnerPlayerIndex;
+    private ConclusionType _conclusionType;
 
-    public void Initialize(UIController uIController, NetworkList<PlayerData> playerDataList, int maxPossibleScore)
+    public void Initialize(UIController uIController, NetworkList<PlayerData> playerDataList)
     {
         _uiController = uIController;
         _playerDataList = playerDataList;
@@ -25,46 +27,44 @@ public class GameOverPanel : MonoBehaviour
         _rematchButton.onClick.AddListener(OnRematchClicked);
 
         for (int i = 0; i < _playerDataList.Count; i++)
-            _playerResultViewsArray[i].Initialize(_playerDataList[i], maxPossibleScore, _panelConfigs.possessionSliderGap);
+            _playerResultViewsArray[i].Initialize(_playerDataList[i], _panelConfigs.possessionSliderGap);
     }
 
-    public void Show()
+    public void Show(int winnerPlayerIndex, ConclusionType conclusionType)
     {
-        PlayerData winner = _playerDataList[GetWinnerIndex()];
-        PlayerData loser = _playerDataList[GetLoserIndex()];
-        _resultStatusText.text = $"{winner.player} wins {winner.score}-{loser.score}";
+        _winnerPlayerIndex = winnerPlayerIndex;
+        _conclusionType = conclusionType;
 
-        for (int i = 0; i < _playerDataList.Count; i++)
-            _playerResultViewsArray[i].Refresh(_playerDataList[i]);
-
+        RefreshResults();
         SetRematchButtonDefaultState();
 
         gameObject.SetActive(true);
     }
 
+    // The final score can reach a client just after the game over RPC, so the open panel has to update too
+    public void OnScoreChanged()
+    {
+        if (gameObject.activeSelf)
+            RefreshResults();
+    }
+
+    private void RefreshResults()
+    {
+        PlayerData winner = _playerDataList[_winnerPlayerIndex];
+
+        int totalTilesClaimed = 0;
+        foreach (var playerData in _playerDataList)
+            totalTilesClaimed += playerData.score;
+
+        _resultStatusText.text = _conclusionType == ConclusionType.PlayerForfeit
+            ? $"{winner.player} wins due to match forfeit"
+            : $"{winner.player} wins {winner.score}-{totalTilesClaimed - winner.score}";
+
+        for (int i = 0; i < _playerDataList.Count; i++)
+            _playerResultViewsArray[i].Refresh(_playerDataList[i], totalTilesClaimed);
+    }
+
     public void Hide() => gameObject.SetActive(false);
-
-    private int GetWinnerIndex()
-    {
-        int maxi = int.MinValue;
-        for (int i = 0; i < _playerDataList.Count; i++)
-        {
-            if (_playerDataList[i].score > maxi)
-                maxi = i;
-        }
-        return maxi;
-    }
-
-    private int GetLoserIndex()
-    {
-        int mini = int.MaxValue;
-        for (int i = 0; i < _playerDataList.Count; i++)
-        {
-            if (_playerDataList[i].score < mini)
-                mini = i;
-        }
-        return mini;
-    }
 
     private void OnLobbyClicked() => _uiController.OnLobbyClicked();
     private void OnRematchClicked() => _uiController.OnRematchClicked();

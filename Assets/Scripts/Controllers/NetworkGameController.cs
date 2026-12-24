@@ -49,6 +49,9 @@ public class NetworkGameController : MonoBehaviour
             return false;
         }
 
+        // Nothing is rendered on the server, so running faster than the network tick only wastes its CPU
+        Application.targetFrameRate = (int)NetworkManager.Singleton.NetworkConfig.TickRate;
+
         // The server listens on all available network interfaces.
         _unityTransport.SetConnectionData(
             "0.0.0.0",
