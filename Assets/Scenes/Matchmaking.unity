@@ -278,7 +278,7 @@ MonoBehaviour:
   _unityTransport: {fileID: 1608655004}
   _singlePlayerTransport: {fileID: 1608655007}
   _matchmakingManager: {fileID: 1693624963}
-  _runAsSinglePlayer: 1
+  _runAsSinglePlayer: 0
 --- !u!4 &225065938
 Transform:
   m_ObjectHideFlags: 0
