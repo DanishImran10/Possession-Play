@@ -32,7 +32,7 @@ public class UIController : MonoBehaviour
         _gameController.onHexSelectedOrDeselected += SetActiveSearchPanel;
         _gameController.onTimerChange += UpdateScoreView;
         _gameController.onScoreChange += OnScoreChanged;
-        _gameController.onTurnChange += UpdateGridOverlay;
+        _gameController.onTurnChange += OnTurnChanged;
         _gameController.onClaimFailure += OnClaimFailed;
         _gameController.onTurnMissed += OnTurnMissed;
         _gameController.onGameConclusion += ShowGameOverPanel;
@@ -59,6 +59,12 @@ public class UIController : MonoBehaviour
     {
         UpdateScoreView(playersDataList);
         _gameOverPanel.OnScoreChanged();
+    }
+
+    private void OnTurnChanged(Turn currentPlayer, bool isPlayerTurn)
+    {
+        UpdateGridOverlay(currentPlayer, isPlayerTurn);
+        _scorePanel.RefreshCurrentPlayer(currentPlayer);
     }
 
     private void UpdateGridOverlay(Turn currentPlayer, bool isPlayerTurn)

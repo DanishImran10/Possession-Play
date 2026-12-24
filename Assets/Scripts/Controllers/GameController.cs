@@ -64,8 +64,6 @@ public class GameController : NetworkBehaviour
             _posterCache.Initialize(_tMDBClient, _movieSearchConfigs);
             _searchController.Initialize(_tMDBClient, _movieSearchConfigs);
             _uIController.Initialize(this, _searchController, _posterCache, _movieSearchConfigs, _hexGridConfigs);
-
-            OnTurnChange();
         }
 
         _currentPlayer.OnValueChanged += CurrentPlayer_OnValueChanged;
@@ -92,9 +90,12 @@ public class GameController : NetworkBehaviour
 
                 int clientPlayerDataIndex = GetPlayerDataIndex(clientId);
                 _playersDataList[clientPlayerDataIndex] = _playersDataList[clientPlayerDataIndex].UpdatePlayerState(PlayerState.Playing);
-                
+
                 if (_readyClientsCount == NetworkManager.Singleton.ConnectedClientsList.Count)
+                {
                     LoadGame();
+                    GameLoadedClientRpc();
+                }
 
                 return;
             }
@@ -107,6 +108,12 @@ public class GameController : NetworkBehaviour
 
         if (IsServer)
             _timerRoutine = StartCoroutine(TurnTimerRoutine());
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void GameLoadedClientRpc()
+    {
+        OnTurnChange();
     }
 
     private void AssignPlayerIdsToClients()
