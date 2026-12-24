@@ -83,8 +83,9 @@ public class HexGridData
                 }
                 return false;
             case MovieCategory.ReleaseDecade:
-                string[] dateSplitString = movieData.ReleaseDate.Split('-');
-                int releaseYear = Int32.Parse(dateSplitString[0]);
+                // TMDB has movies without a release date
+                if (string.IsNullOrEmpty(movieData.ReleaseDate) || !Int32.TryParse(movieData.ReleaseDate.Split('-')[0], out int releaseYear))
+                    return false;
                 return releaseYear >= hex.conditionId && releaseYear < hex.conditionId + 10;        //Within the Decade
         }
     }
