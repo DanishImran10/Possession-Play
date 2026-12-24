@@ -112,7 +112,7 @@ Material:
     - _DstBlendAlpha: 0
     - _EdgeWidth: 0.5
     - _EnvironmentReflections: 1
-    - _Falloff: 2.2
+    - _Falloff: 5
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
@@ -123,6 +123,7 @@ Material:
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _Side: 0
+    - _SideMargin: 0.127
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
@@ -135,6 +136,7 @@ Material:
     - _StencilWriteMask: 255
     - _Strength: 1
     - _Surface: 0
+    - _VerticalFade: 0.134
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
