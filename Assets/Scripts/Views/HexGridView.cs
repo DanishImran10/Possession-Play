@@ -29,9 +29,14 @@ public class HexGridView : MonoBehaviour
         }
     }
 
-    public void RefreshSelectState(int index, bool status, Turn currentPlayer)
+    public void RefreshSelectState(HexData selectedHex, bool status, Turn currentPlayer)
     {
-        _hexTilesArray[index].RefreshState(status, currentPlayer);
+        HexTile selectedTile = _hexTilesArray[selectedHex.hexIndex];
+        selectedTile.RefreshState(status, currentPlayer);
+        selectedTile.RefreshTint(status, currentPlayer);
+
+        foreach (HexData neighborHex in selectedHex.NeighborHexes)
+            _hexTilesArray[neighborHex.hexIndex].RefreshTint(status, currentPlayer);
     }
 
     public void OnTilesClaimSuccess(List<int> changedHexes, Turn currentPlayer, MovieData movieData)

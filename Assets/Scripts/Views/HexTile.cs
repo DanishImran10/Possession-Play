@@ -24,6 +24,9 @@ public abstract class HexTile : MonoBehaviour
     private Quaternion _initialRotation;
     private float _yAngle;
     private bool _isFlipped;
+    private Color _tileColor;
+    private Color _tintColor;
+    private bool _isTinted;
 
     public void Bind(HexData hexData, HexTileViewConfigs hexTileViewConfigs, PosterCache posterCache)
     {
@@ -32,6 +35,7 @@ public abstract class HexTile : MonoBehaviour
             _posterLoaders[i] = new PosterLoader(posterCache, _moviePosters[i], _placeholderSprite);
 
         _mpb = new MaterialPropertyBlock();
+        _tileColor = _renderer.sharedMaterial.GetColor(ColorProperty);
         _initialPosition = transform.localPosition;
         _initialRotation = transform.localRotation;
 
@@ -79,6 +83,16 @@ public abstract class HexTile : MonoBehaviour
         _hexOutline.enabled = status;
     }
 
+    public void RefreshTint(bool status, Turn currentPlayer)
+    {
+        _isTinted = status && _hexData.hexOwner == HexOwner.Neutral;     //Claimed tiles always keep their owner's color
+
+        if (_isTinted)
+            _tintColor = _tileConfigs.GetPlayerColors(currentPlayer).playerTileTintColor;
+
+        ApplyTileColor();
+    }
+
     public void Refresh(Turn currentPlayer)
     {
         if (_hexData.hexOwner != HexOwner.Neutral)
@@ -93,6 +107,14 @@ public abstract class HexTile : MonoBehaviour
 
     private void SetTileColor(Color color)
     {
+        _tileColor = color;
+        ApplyTileColor();
+    }
+
+    private void ApplyTileColor()
+    {
+        Color color = _isTinted ? Color.Lerp(_tileColor, _tintColor, _tileConfigs.selectionTintStrength) : _tileColor;
+
         _renderer.GetPropertyBlock(_mpb);
         _mpb.SetColor(ColorProperty, color);
         _renderer.SetPropertyBlock(_mpb);

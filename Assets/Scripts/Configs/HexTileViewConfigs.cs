@@ -16,6 +16,9 @@ public class HexTileViewConfigs : ScriptableObject
     public Color defaultIconColor;
     public Color claimedIconColor;
 
+    [Header("Tile Selection")]
+    [Range(0f, 1f)] public float selectionTintStrength;     //Applied to the selected tile and its neighbors
+
     [Header("Tile Claim Animation")]
     public float claimDuration;
     public Ease claimFirstHalfEase;
@@ -51,4 +54,5 @@ public class PlayerColors
     public Turn player;
     public Color playerTileColor;
     public Color playerTileOutlineColor;
+    public Color playerTileTintColor;
 }
