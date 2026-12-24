@@ -65,7 +65,7 @@ public abstract class HexTile : MonoBehaviour
                 categoryText = "GENRE";
                 break;
             case MovieCategory.ReleaseDecade:
-                categoryText = "RELEASED IN";
+                categoryText = "DECADE";
                 break;
         }
         return categoryText;

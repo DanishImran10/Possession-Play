@@ -7,6 +7,7 @@ public class UIController : MonoBehaviour
 {
     private readonly string SHADER_FALLOFF_PROPERTY = "_Falloff";
     private readonly string SHADER_EDGECOLOR_PROPERTY = "_EdgeColor";
+    private readonly string SHADER_SIDE_PROPERTY = "_Side";
 
     [SerializeField] Image _gridTurnOverlay;
     [SerializeField] SearchPanel _searchPanel;
@@ -67,6 +68,7 @@ public class UIController : MonoBehaviour
         if (isPlayerTurn)
         {
             overlayMaterial.SetColor(SHADER_EDGECOLOR_PROPERTY, _gridConfigs.GetPlayerGridColor(currentPlayer).color);
+            overlayMaterial.SetFloat(SHADER_SIDE_PROPERTY, currentPlayer == Turn.Player1 ? 0f : 1f);     //Glow from the player's side of the scoreboard
 
             _gridTurnOverlay.gameObject.SetActive(true);
             DOTween.To(() => overlayMaterial.GetFloat(SHADER_FALLOFF_PROPERTY), value => overlayMaterial.SetFloat(SHADER_FALLOFF_PROPERTY, value),

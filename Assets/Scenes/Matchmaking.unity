@@ -278,7 +278,7 @@ MonoBehaviour:
   _unityTransport: {fileID: 1608655004}
   _singlePlayerTransport: {fileID: 1608655007}
   _matchmakingManager: {fileID: 1693624963}
-  _runAsSinglePlayer: 0
+  _runAsSinglePlayer: 1
 --- !u!4 &225065938
 Transform:
   m_ObjectHideFlags: 0
@@ -1489,7 +1489,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22.45
+  m_fontSize: 21.75
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 1

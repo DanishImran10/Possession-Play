@@ -7,8 +7,8 @@ Shader "Custom/UI/PortraitEdgeFade"
 
         _Color ("Tint", Color) = (1,1,1,1)
 
-        _FadeStart ("Fade Start", Float) = 0.02
-        _FadeEnd ("Fade End", Float) = 0.18
+        _HexRadius ("Hex Radius (of Image Height)", Float) = 0.433
+        _HexCenterY ("Hex Center Y", Float) = 0.54
 
         _ImageAspect ("Image Aspect Ratio", Float) = 1
 
@@ -73,8 +73,8 @@ Shader "Custom/UI/PortraitEdgeFade"
 
             float4 _ClipRect;
 
-            float _FadeStart;
-            float _FadeEnd;
+            float _HexRadius;
+            float _HexCenterY;
 
             float _ImageAspect;
 
@@ -113,18 +113,15 @@ Shader "Custom/UI/PortraitEdgeFade"
                     (tex2D(_MainTex, i.uv) + _TextureSampleAdd)
                     * i.color;
 
-            float2 centeredUV = i.uv - 0.5;
+            // Pointy-top hexagon mask, measured in units of the image height.
+            float2 hexPoint = abs((i.uv - float2(0.5, _HexCenterY)) * float2(_ImageAspect, 1.0));
 
-            float2 radialUV = centeredUV;
-            radialUV.x *= _ImageAspect;
+            float hexDistance = max(
+                hexPoint.x,
+                hexPoint.x * 0.5 + hexPoint.y * 0.8660254
+            ) - _HexRadius * 0.8660254;
 
-            float distanceFromCenter = length(radialUV) * 2.0;
-
-            float edgeFade = 1.0 - smoothstep(
-                _FadeStart,
-                _FadeEnd,
-                distanceFromCenter
-            );
+            float edgeFade = saturate(0.5 - hexDistance / max(fwidth(hexDistance), 0.0001));
 
             color.a *= edgeFade;
 

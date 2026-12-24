@@ -9,6 +9,7 @@ Shader "Custom/URP/BilateralGradient"
         _Falloff ("Falloff", Range(0.1, 5)) = 2
         _Strength ("Gradient Strength", Range(0, 1)) = 1
         _Opacity ("Opacity", Range(0, 1)) = 1
+        _Side ("Side (0 = Left, 1 = Right)", Range(0, 1)) = 0
 
         // UI masking support
         [HideInInspector] _CenterColor ("Center Color", Color) = (1, 1, 1, 1)
@@ -71,6 +72,7 @@ Shader "Custom/URP/BilateralGradient"
                 float _Falloff;
                 float _Strength;
                 float _Opacity;
+                float _Side;
             CBUFFER_END
 
             TEXTURE2D(_MainTex);
@@ -124,8 +126,8 @@ Shader "Custom/URP/BilateralGradient"
                 );
 
                 // Determine which edge contributes more.
-                float leftWeight = leftGradient;
-                float rightWeight = rightGradient;
+                float leftWeight = leftGradient * (1.0 - _Side);
+                float rightWeight = rightGradient * _Side;
 
                 // Combine edge contributions.
                 float totalWeight = max(leftWeight, rightWeight);

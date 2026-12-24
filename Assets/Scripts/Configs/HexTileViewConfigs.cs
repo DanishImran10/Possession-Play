@@ -10,6 +10,12 @@ public class HexTileViewConfigs : ScriptableObject
     public Color defaultTileTextColor;
     public Color claimedTileTextColor;
 
+    [Header("Tile Content Colors")]
+    public Color actorFrameColor;
+    public Color directorFrameColor;
+    public Color defaultIconColor;
+    public Color claimedIconColor;
+
     [Header("Tile Claim Animation")]
     public float claimDuration;
     public Ease claimFirstHalfEase;
