@@ -57,7 +57,7 @@ public class GameOverPanel : MonoBehaviour
             totalTilesClaimed += playerData.score;
 
         _resultStatusText.text = _conclusionType == ConclusionType.PlayerForfeit
-            ? $"{winner.player} wins due to match forfeit"
+            ? $"{winner.player} wins due to forfeit"
             : $"{winner.player} wins {winner.score}-{totalTilesClaimed - winner.score}";
 
         for (int i = 0; i < _playerDataList.Count; i++)
