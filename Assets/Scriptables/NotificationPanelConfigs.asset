@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   notificationsArray:
   - eventType: 0
-    text: Incorrect! You missed a turn.
+    text: Incorrect! Turn skipped.
   - eventType: 1
-    text: Time's Up! Turn missed.
+    text: Turn missed! You lose if miss another one.
   notificationDuration: 2
