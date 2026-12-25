@@ -5,6 +5,7 @@ using UnityEngine.UI;
 public class PortraitTile : HexTile
 {
     [SerializeField] private Image[] _portraits;
+    [SerializeField] private Image[] _portraitFrames;
     [SerializeField] private TextMeshProUGUI[] _headingTexts;
     [SerializeField] private TextMeshProUGUI[] _displayTexts;
 
@@ -25,6 +26,9 @@ public class PortraitTile : HexTile
                 portrait.color = new Color(0, 0, 0, 0);
         }
 
+        foreach (var frame in _portraitFrames)
+            frame.color = _hexData.category == MovieCategory.Director ? _tileConfigs.directorFrameColor : _tileConfigs.actorFrameColor;
+
         foreach (var subHeadingText in _headingTexts)
         {
             subHeadingText.text = GetCategoryText(_hexData.category);
@@ -40,6 +44,9 @@ public class PortraitTile : HexTile
 
     protected override void OnTileAnimationComplete()
     {
+        foreach (var frame in _portraitFrames)
+            frame.color = _tileConfigs.claimedTileTextColor;
+
         foreach (var subHeadingText in _headingTexts)
             subHeadingText.color = _tileConfigs.claimedTileTextColor;
 

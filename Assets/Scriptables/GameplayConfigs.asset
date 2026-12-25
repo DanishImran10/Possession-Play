@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   numberOfPlayers: 2
   eachTurnTimeInSecs: 30
+  terminationOnConsecutiveTurnMisses: 2
+  roomAvailabilityTimeInSecs: 30

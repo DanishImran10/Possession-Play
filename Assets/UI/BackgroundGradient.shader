@@ -9,6 +9,9 @@ Shader "Custom/URP/BilateralGradient"
         _Falloff ("Falloff", Range(0.1, 5)) = 2
         _Strength ("Gradient Strength", Range(0, 1)) = 1
         _Opacity ("Opacity", Range(0, 1)) = 1
+        _Side ("Side (0 = Left, 1 = Right)", Range(0, 1)) = 0
+        _VerticalFade ("Top/Bottom Fade", Range(0.001, 0.5)) = 0.45
+        _SideMargin ("Side Margin (fades outwards)", Range(0.001, 0.45)) = 0.127
 
         // UI masking support
         [HideInInspector] _CenterColor ("Center Color", Color) = (1, 1, 1, 1)
@@ -71,6 +74,9 @@ Shader "Custom/URP/BilateralGradient"
                 float _Falloff;
                 float _Strength;
                 float _Opacity;
+                float _Side;
+                float _VerticalFade;
+                float _SideMargin;
             CBUFFER_END
 
             TEXTURE2D(_MainTex);
@@ -111,7 +117,8 @@ Shader "Custom/URP/BilateralGradient"
 
             half4 frag(Varyings input) : SV_Target
             {
-                float x = saturate(input.uv.x);
+                // The rect is the grid plus a margin on both sides, x runs 0-1 across the grid itself.
+                float x = saturate((input.uv.x - _SideMargin) / (1.0 - 2.0 * _SideMargin));
 
                 float leftGradient = pow(
                     saturate(1.0 - x / _EdgeWidth),
@@ -124,8 +131,8 @@ Shader "Custom/URP/BilateralGradient"
                 );
 
                 // Determine which edge contributes more.
-                float leftWeight = leftGradient;
-                float rightWeight = rightGradient;
+                float leftWeight = leftGradient * (1.0 - _Side);
+                float rightWeight = rightGradient * _Side;
 
                 // Combine edge contributions.
                 float totalWeight = max(leftWeight, rightWeight);
@@ -141,6 +148,12 @@ Shader "Custom/URP/BilateralGradient"
 
                 // Apply gradient strength.
                 edgeAlpha *= _Strength;
+
+                // Fade out towards the top/bottom of the grid, and outwards past its sides.
+                float2 edgeDistance = min(input.uv, 1.0 - input.uv);
+                edgeAlpha *= smoothstep(0.0, _VerticalFade, edgeDistance.y);
+                float sideFade = saturate(edgeDistance.x / _SideMargin);
+                edgeAlpha *= sideFade * sideFade;
 
                 half4 finalColor;
                 finalColor.rgb = edgeRGB;

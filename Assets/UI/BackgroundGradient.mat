@@ -118,10 +118,12 @@ Material:
     - _GlossyReflections: 0
     - _Metallic: 0
     - _OcclusionStrength: 1
-    - _Opacity: 1
+    - _Opacity: 0.8
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
+    - _Side: 0
+    - _SideMargin: 0.127
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
@@ -134,13 +136,14 @@ Material:
     - _StencilWriteMask: 255
     - _Strength: 1
     - _Surface: 0
+    - _VerticalFade: 0.134
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _CenterColor: {r: 1, g: 1, b: 1, a: 0}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EdgeColor: {r: 0, g: 0.21176471, b: 0.7176471, a: 1}
+    - _EdgeColor: {r: 0.05882353, g: 0.35686275, b: 0.84705883, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _LeftColor: {r: 0.34531865, g: 0.754717, b: 0.6074032, a: 1}
     - _RightColor: {r: 0.8490566, g: 0.27072537, b: 0.20425417, a: 1}

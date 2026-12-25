@@ -40,11 +40,11 @@ MonoBehaviour:
       ProfileImage: {fileID: 21300000, guid: b3a972c14eef87445857fb6ad403ce83, type: 3}
       ImagePath: Assets/ImportedPeople/Actors/3223.png
     - Id: 380
-      Name: De Niro
+      Name: Robert DeNiro
       ProfileImage: {fileID: 21300000, guid: aba4682901908d345a20a5b50f16d714, type: 3}
       ImagePath: Assets/ImportedPeople/Actors/380.png
     - Id: 6193
-      Name: DiCaprio
+      Name: Leonardo DiCaprio
       ProfileImage: {fileID: 21300000, guid: a59e238bcaa7bff4b84cbb6b8e54649b, type: 3}
       ImagePath: Assets/ImportedPeople/Actors/6193.png
     - Id: 31
@@ -52,7 +52,7 @@ MonoBehaviour:
       ProfileImage: {fileID: 21300000, guid: 08ee8fa13ba50f54baf370d5cfbcf5da, type: 3}
       ImagePath: Assets/ImportedPeople/Actors/31.png
     - Id: 1158
-      Name: Pacino
+      Name: AlPacino
       ProfileImage: {fileID: 21300000, guid: e6877fb6c85c2f54782a6f9bd1d55a84, type: 3}
       ImagePath: Assets/ImportedPeople/Actors/1158.png
     - Id: 287
@@ -544,7 +544,7 @@ MonoBehaviour:
       ProfileImage: {fileID: 21300000, guid: f74122871f90d9d4faebb9bb2eab9e6c, type: 3}
       ImagePath: Assets/ImportedPeople/Actors/1392137.png
     - Id: 224513
-      Name: Ana de Armas
+      Name: Ana deArmas
       ProfileImage: {fileID: 21300000, guid: db24d8dba6177264fa22beeb52a4d9f5, type: 3}
       ImagePath: Assets/ImportedPeople/Actors/224513.png
     - Id: 39388
@@ -685,83 +685,83 @@ MonoBehaviour:
     data:
     - Id: 28
       Name: Action
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 8b7a9517a448c5249b4d3b964bbb1e5d, type: 3}
       ImagePath: 
     - Id: 12
       Name: Adventure
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 21c65c0d624a5a74caf0da2b0e7b0132, type: 3}
       ImagePath: 
     - Id: 35
       Name: Comedy
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: ae4fca16f4af95d4e84ffbef9861384b, type: 3}
       ImagePath: 
     - Id: 80
       Name: Crime
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 49cb841a7892a564ea96aab607a7ed71, type: 3}
       ImagePath: 
     - Id: 18
       Name: Drama
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 91d9391cc4988d548949b8b80731a9c4, type: 3}
       ImagePath: 
     - Id: 14
       Name: Fantasy
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: da8e6a20376bd2043a37c669ec0faf64, type: 3}
       ImagePath: 
     - Id: 36
       Name: History
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 197f772658c85c44fac46414f4c259bd, type: 3}
       ImagePath: 
     - Id: 27
       Name: Horror
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: e171133cfcc25a441807492a3ac38b60, type: 3}
       ImagePath: 
     - Id: 9648
       Name: Mystery
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: c802214ce09682046af728e4a607a345, type: 3}
       ImagePath: 
     - Id: 10749
       Name: Romance
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 963536ec85d798b4988c0ca4492879f0, type: 3}
       ImagePath: 
     - Id: 878
       Name: Science Fiction
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 623bf637cff0aa14e8b0da8a4f577c8a, type: 3}
       ImagePath: 
     - Id: 53
       Name: Thriller
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 4134a67def4eeec488fd5a4c8bf4dec6, type: 3}
       ImagePath: 
     - Id: 10752
       Name: War
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 8ea8be6bd039fdf4582b668183dbae39, type: 3}
       ImagePath: 
     - Id: 37
       Name: Western
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 3e0c880d95b0a924eac494f9724d36c8, type: 3}
       ImagePath: 
   - category: 3
     data:
     - Id: 2020
       Name: 2020s
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: b55d07c2c4b632a43a4fc1d7e8373d87, type: 3}
       ImagePath: 
     - Id: 2010
       Name: 2010s
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: b403f3de4e214764dbf40eed5a6a7281, type: 3}
       ImagePath: 
     - Id: 2000
       Name: 2000s
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: 6b4bfd8a3d891734e9d9c393197ed0ff, type: 3}
       ImagePath: 
     - Id: 1990
       Name: 1990s
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: caa1b281d2985d34d95927e22f6c325d, type: 3}
       ImagePath: 
     - Id: 1980
       Name: 1980s
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: a3894ffa3299a9d4f9b48dec93fd0192, type: 3}
       ImagePath: 
     - Id: 1970
       Name: 1970s
-      ProfileImage: {fileID: 0}
+      ProfileImage: {fileID: 21300000, guid: bb61779bd82da274fa690b65ae98aa9b, type: 3}
       ImagePath: 

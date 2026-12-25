@@ -1,10 +1,16 @@
 using System;
 using System.Collections.Generic;
 using Unity.Netcode;
+using UnityEngine;
 using Random = UnityEngine.Random;
 
 public class PuzzleGenerator
 {
+    // An unlucky start can take very long to backtrack out of, and the server is frozen until it finishes.
+    // Starting over after a limited number of steps finds an arrangement almost instantly instead.
+    private const int MaxShuffleAttempts = 200;
+    private const int MaxStepsPerAttempt = 1000;
+
     private MovieDataConfigs _dataConfigs;
     private MoviePuzzleConfigs _puzzleConfigs;
     private MoviePuzzleData[] _puzzleData;
@@ -37,7 +43,9 @@ public class PuzzleGenerator
             }
         }
         
-        ShufflePuzzleArray(_puzzleData);
+        if (!TryShufflePuzzleArray(_puzzleData))
+            Debug.LogError("No valid puzzle arrangement found! Check the quantities in MoviePuzzleConfigs.");
+
         return _puzzleData;
     }
 
@@ -65,8 +73,20 @@ public class PuzzleGenerator
         return randomIndices;
     }
 
+    private bool TryShufflePuzzleArray(MoviePuzzleData[] puzzleData)
+    {
+        for (int i = 0; i < MaxShuffleAttempts; i++)
+        {
+            if (ShufflePuzzleArray(puzzleData))
+                return true;
+        }
+        return false;
+    }
+
     private bool ShufflePuzzleArray(MoviePuzzleData[] puzzleData)
     {
+        int stepsCount = 0;
+
         int count = puzzleData.Length;
 
         MoviePuzzleData[] originalData = puzzleData;
@@ -129,12 +149,21 @@ public class PuzzleGenerator
             if (position == count)
                 return true;
 
+            if (++stepsCount > MaxStepsPerAttempt)
+                return false;
+
             // Randomize candidate selection order.
             int[] candidates = remainingIndices.ToArray();
             ShuffleIndices(candidates);
 
+            // Items of the same category are interchangeable, so if one of them leads to a dead end, the others will too.
+            HashSet<MovieCategory> triedCategories = new HashSet<MovieCategory>();
+
             foreach (int candidateIndex in candidates)
             {
+                if (!triedCategories.Add(originalData[candidateIndex].category))
+                    continue;
+
                 if (!IsValidPlacement(candidateIndex, position))
                     continue;
 
@@ -149,6 +178,10 @@ public class PuzzleGenerator
                 // Continue with the next position.
                 if (TryFillPosition(position + 1))
                     return true;
+
+                // Give up on this attempt entirely once it runs out of steps.
+                if (stepsCount > MaxStepsPerAttempt)
+                    return false;
 
                 // Backtrack if this arrangement leads to a dead end.
                 remainingIndices.Insert(remainingIndex, candidateIndex);

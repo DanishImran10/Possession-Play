@@ -15,7 +15,11 @@ public class AuthenticationManager : MonoBehaviour
 
     public Task EnsureAuthenticatedAsync()
     {
-        return _initializationTask ??= InitializeInternalAsync();
+        // Start over if the last attempt failed (e.g. no internet), otherwise no later attempt could ever succeed
+        if (_initializationTask == null || _initializationTask.IsFaulted || _initializationTask.IsCanceled)
+            _initializationTask = InitializeInternalAsync();
+
+        return _initializationTask;
     }
 
     private void Awake()

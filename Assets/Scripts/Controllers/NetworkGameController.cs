@@ -1,3 +1,4 @@
+using System;
 using Unity.Netcode;
 using Unity.Netcode.Transports.SinglePlayer;
 using Unity.Netcode.Transports.UTP;
@@ -7,11 +8,16 @@ using UnityEngine.UI;
 
 public class NetworkGameController : MonoBehaviour
 {
+    private const string GameplaySceneName = "Gameplay";
+
+    [Header("Debug Buttons (optional, only used by the Matchmaking scene)")]
     [SerializeField] private Button _startServer;
     [SerializeField] private Button _startHost;
     [SerializeField] private Button _startClient;
     [SerializeField] private Button _findMatch;
     [SerializeField] private Button _cancelMatch;
+
+    [Header("References")]
     [SerializeField] private GameplayConfigs _gameplayConfigs;
     [SerializeField] private UnityTransport _unityTransport;
     [SerializeField] private SinglePlayerTransport _singlePlayerTransport;
@@ -22,6 +28,8 @@ public class NetworkGameController : MonoBehaviour
 #endif
 
     private bool _isGameplaySceneLoading;
+
+    public event Action onServerConnectionLost;
 
     private void Start()
     {
@@ -40,6 +48,9 @@ public class NetworkGameController : MonoBehaviour
             Debug.LogError($"Invalid server port: {serverListeningPort}");
             return false;
         }
+
+        // Nothing is rendered on the server, so running faster than the network tick only wastes its CPU
+        Application.targetFrameRate = (int)NetworkManager.Singleton.NetworkConfig.TickRate;
 
         // The server listens on all available network interfaces.
         _unityTransport.SetConnectionData(
@@ -80,13 +91,19 @@ public class NetworkGameController : MonoBehaviour
         return TryRunClient();
     }
 
+    public void DisconnectFromServer()
+    {
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+            NetworkManager.Singleton.Shutdown();
+    }
+
     private void LoadGameplayScene()
     {
         if (_isGameplaySceneLoading)
             return;
 
         _isGameplaySceneLoading = true;
-        NetworkManager.Singleton.SceneManager.LoadScene("Gameplay", LoadSceneMode.Single);
+        NetworkManager.Singleton.SceneManager.LoadScene(GameplaySceneName, LoadSceneMode.Single);
     }
 
     private void SetNetworkTransport(NetworkTransport transport)
@@ -96,13 +113,18 @@ public class NetworkGameController : MonoBehaviour
 
     private void InitializeButtons()
     {
-        _startServer.onClick.AddListener(() => TryRunServer());
-        _startHost.onClick.AddListener(() => TryRunHost());
-        _startClient.onClick.AddListener(() => TryRunClient());
+        if (_startServer != null)
+            _startServer.onClick.AddListener(() => TryRunServer());
+        if (_startHost != null)
+            _startHost.onClick.AddListener(() => TryRunHost());
+        if (_startClient != null)
+            _startClient.onClick.AddListener(() => TryRunClient());
 
 #if !UNITY_SERVER
-        _findMatch.onClick.AddListener(async() => await _matchmakingManager.StartMatchmakingAsync());
-        _cancelMatch.onClick.AddListener(async () => await _matchmakingManager.CancelMatchmakingAsync());
+        if (_findMatch != null)
+            _findMatch.onClick.AddListener(async() => await _matchmakingManager.StartMatchmakingAsync());
+        if (_cancelMatch != null)
+            _cancelMatch.onClick.AddListener(async () => await _matchmakingManager.CancelMatchmakingAsync());
 #endif
     }
 
@@ -165,6 +187,9 @@ public class NetworkGameController : MonoBehaviour
     private void OnClientDisconnected(ulong clientId)
     {
         Debug.Log($"Client {clientId} disconnected!");
+
+        if (!NetworkManager.Singleton.IsServer)
+            onServerConnectionLost?.Invoke();
     }
 
     private void OnDestroy()

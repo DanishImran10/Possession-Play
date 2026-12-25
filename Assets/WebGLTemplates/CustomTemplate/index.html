@@ -201,7 +201,9 @@
 
             showBanner: unityShowBanner,
 
-            devicePixelRatio: 3
+            // Draw at twice the size on normal screens, which the browser can shrink cleanly.
+            // Bigger factors skip pixels when they get shrunk, which makes the text look jagged.
+            devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2)
         };
 
         // Make the canvas responsive.

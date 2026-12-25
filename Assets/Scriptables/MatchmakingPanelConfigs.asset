@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2c5200c0f2021848b9d70a136bf9bc0, type: 3}
+  m_Name: MatchmakingPanelConfigs
+  m_EditorClassIdentifier: 
+  messagesArray:
+  - status: 0
+    title: Finding a match
+    description: Waiting for player to join
+    showLoadingDots: 1
+    canCancel: 1
+  - status: 1
+    title: Finding a match
+    description: Waiting for player to join
+    showLoadingDots: 1
+    canCancel: 1
+  - status: 2
+    title: Finding a match
+    description: Waiting for player to join
+    showLoadingDots: 1
+    canCancel: 1
+  - status: 3
+    title: Match found
+    description: Joining the match
+    showLoadingDots: 1
+    canCancel: 1
+  - status: 4
+    title: Cancelling
+    description: Returning to lobby
+    showLoadingDots: 1
+    canCancel: 0
+  - status: 6
+    title: No match found
+    description: Something went wrong. Please try again
+    showLoadingDots: 0
+    canCancel: 0
+  - status: 7
+    title: Friend left
+    description: Other player left the room
+    showLoadingDots: 0
+    canCancel: 0
+  failedMessageDuration: 2.5
+  unclaimedHexColor: {r: 1, g: 1, b: 1, a: 1}
+  claimedHexColors:
+  - {r: 0.19215687, g: 0.49411765, b: 0.7529412, a: 1}
+  - {r: 0.84705883, g: 0.19607843, b: 0.28627452, a: 1}
+  claimInterval: 0.3
+  claimDuration: 0.35
+  claimStartScale: 0.7
+  claimEase: 27
+  claimedHoldDuration: 0.6
+  unclaimDuration: 0.4
+  versusPulseScale: 1.14
+  versusPulseDuration: 0.9
+  versusPulseEase: 4
+  loadingDotsCount: 3
+  loadingDotInterval: 0.4

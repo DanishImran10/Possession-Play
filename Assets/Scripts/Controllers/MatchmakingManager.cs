@@ -16,6 +16,10 @@ public class MatchmakingManager : MonoBehaviour
     private const string QueueName =
         "PlayersQueue";
 
+    // Has a rule that only matches players with the same roomId
+    private const string PrivateQueueName =
+        "PrivateQueue";
+
     [SerializeField] private NetworkGameController _networkGameController;
     [SerializeField] private AuthenticationManager _authenticationManager;
 
@@ -28,9 +32,10 @@ public class MatchmakingManager : MonoBehaviour
 
     public bool IsSearching => _isSearching;
 
-    public event Action<string> OnStatusChanged;
+    public event Action<MatchmakingStatus> OnStatusChanged;
 
-    public async Task StartMatchmakingAsync()
+    // Players are only matched with others in the same room if a roomId is given
+    public async Task StartMatchmakingAsync(string roomId = null)
     {
         if (_isSearching)
         {
@@ -43,35 +48,36 @@ public class MatchmakingManager : MonoBehaviour
 
         try
         {
-            OnStatusChanged?.Invoke("Authenticating...");
+            OnStatusChanged?.Invoke(MatchmakingStatus.Authenticating);
 
             await _authenticationManager
                 .EnsureAuthenticatedAsync();
 
             _matchmakingCts.Token.ThrowIfCancellationRequested();
 
-            OnStatusChanged?.Invoke("Creating matchmaking ticket...");
+            OnStatusChanged?.Invoke(MatchmakingStatus.CreatingTicket);
 
             _ticketId = await CreateTicketAsync(
+                roomId,
                 _matchmakingCts.Token
             );
 
             Debug.Log($"Ticket created: {_ticketId}");
 
-            OnStatusChanged?.Invoke("Searching for opponent...");
+            OnStatusChanged?.Invoke(MatchmakingStatus.Searching);
 
             await PollTicketAsync(_matchmakingCts.Token);
         }
         catch (OperationCanceledException)
         {
             Debug.Log("Matchmaking cancelled.");
-            OnStatusChanged?.Invoke("Matchmaking cancelled.");
+            OnStatusChanged?.Invoke(MatchmakingStatus.Cancelled);
         }
         catch (Exception e)
         {
             Debug.LogError($"Matchmaking error: {e}");
 
-            OnStatusChanged?.Invoke("Matchmaking failed.");
+            OnStatusChanged?.Invoke(MatchmakingStatus.Failed);
         }
         finally
         {
@@ -85,18 +91,19 @@ public class MatchmakingManager : MonoBehaviour
     }
 
     private async Task<string> CreateTicketAsync(
+        string roomId,
         CancellationToken token)
     {
         var requestData = new CreateTicketRequest
         {
-            queueName = QueueName,
+            queueName = string.IsNullOrEmpty(roomId) ? QueueName : PrivateQueueName,
 
             players = new[]
             {
                 new TicketPlayer
                 {
                     id = AuthenticationService.Instance.PlayerId,
-                    customData = new TicketPlayerData()
+                    customData = new TicketPlayerData { roomId = roomId }
                 }
             }
         };
@@ -160,7 +167,7 @@ public class MatchmakingManager : MonoBehaviour
                     );
 
                 case "InProgress":
-                    OnStatusChanged?.Invoke("Searching for opponent...");
+                    OnStatusChanged?.Invoke(MatchmakingStatus.Searching);
                     break;
 
                 default:
@@ -221,7 +228,7 @@ public class MatchmakingManager : MonoBehaviour
         Debug.Log($"Match found: {response.matchId}");
         Debug.Log($"Server: {response.ip}:{response.port}");
 
-        OnStatusChanged?.Invoke("Match found! Connecting...");
+        OnStatusChanged?.Invoke(MatchmakingStatus.Connecting);
 
         bool connected = _networkGameController.ConnectToServer(
             response.ip,
@@ -236,6 +243,8 @@ public class MatchmakingManager : MonoBehaviour
     {
         if (!_isSearching)
             return;
+
+        OnStatusChanged?.Invoke(MatchmakingStatus.Cancelling);
 
         // Cache the ticketId in case, matchmaking is cancelled immediately.
         string ticketId = _ticketId;
@@ -298,7 +307,10 @@ public class MatchmakingManager : MonoBehaviour
     }
 
     [Serializable]
-    private class TicketPlayerData { }
+    private class TicketPlayerData
+    {
+        public string roomId;
+    }
 
     [Serializable]
     private class CreateTicketResponse
@@ -318,4 +330,16 @@ public class MatchmakingManager : MonoBehaviour
         public string matchId;
     }
 #endif
+}
+
+public enum MatchmakingStatus
+{
+    Authenticating,
+    CreatingTicket,
+    Searching,
+    Connecting,
+    Cancelling,
+    Cancelled,
+    Failed,
+    FriendLeft,
 }

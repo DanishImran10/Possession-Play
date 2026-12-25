@@ -34,7 +34,9 @@ public class GridController : NetworkBehaviour
     {
         if (IsServer)
         {
+            Debug.Log("All clients are ready. Generating puzzle...");
             MoviePuzzleData[] puzzleData = _puzzleGenerator.GeneratePuzzleData();
+            Debug.Log("Puzzle generated. Sending it to clients.");
             StorePuzzleDataRpc(puzzleData);
         }
     }
@@ -71,7 +73,7 @@ public class GridController : NetworkBehaviour
         UnselectCurrentTile(currentPlayer);
 
         _currentlySelectedHexIndex = index;
-        _hexGridView.RefreshSelectState(_currentlySelectedHexIndex, true, currentPlayer);
+        _hexGridView.RefreshSelectState(selectedHex, true, currentPlayer);
         return true;
     }
 
@@ -83,7 +85,7 @@ public class GridController : NetworkBehaviour
         int previouslySelectedHexIndex = _currentlySelectedHexIndex;
         _currentlySelectedHexIndex = -1;
         
-        _hexGridView.RefreshSelectState(previouslySelectedHexIndex, false, currentPlayer);
+        _hexGridView.RefreshSelectState(_gridData.GetHex(previouslySelectedHexIndex), false, currentPlayer);
     }
 
 

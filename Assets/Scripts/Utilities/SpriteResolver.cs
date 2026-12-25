@@ -12,6 +12,8 @@ public static class SpriteResolver
 
         RegisterSprites(MovieCategory.Actor);
         RegisterSprites(MovieCategory.Director);
+        RegisterSprites(MovieCategory.Genre);
+        RegisterSprites(MovieCategory.ReleaseDecade);
     }
 
     private static void RegisterSprites(MovieCategory category)

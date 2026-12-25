@@ -21,7 +21,6 @@ public class SearchPanel : MonoBehaviour
     private MovieSearchConfigs _searchConfigs;
     private MovieTile[] _movieTilesArray;
     private TileOption[] _tileOptionsArray;
-    private Vector3 _panelOriginalPosition;
 
     public void Initialize(UIController uIController, SearchController searchController, PosterCache posterCache, MovieSearchConfigs searchConfigs)
     {
@@ -29,8 +28,6 @@ public class SearchPanel : MonoBehaviour
         _searchController = searchController;
         _posterCache = posterCache;
         _searchConfigs = searchConfigs;
-
-        _panelOriginalPosition = _searchPanelRect.position;
 
         _searchPanelCloseButton.onClick.AddListener(ClosePanel);
         _searchField.onValueChanged.AddListener(OnValueChanged);
@@ -47,15 +44,32 @@ public class SearchPanel : MonoBehaviour
     {
         RefreshTileOptions(model);
         gameObject.SetActive(true);
+        CollapsePanel();
     }
     public void Hide()
     {
         CleanupSearch();
-        _searchPanelRect.position = _panelOriginalPosition;
+        _searchPanelRect.DOKill();
         gameObject.SetActive(false);
     }
 
     private void OnValueChanged(string input) => _searchController.OnSearchFieldValueChanged(input);
+
+    /// <summary>
+    /// Shows only the tile options and the search field. Tile options can take any number of rows,
+    /// so the position is calculated from the layout instead of being fixed.
+    /// </summary>
+    private void CollapsePanel()
+    {
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_searchPanelRect);
+
+        RectTransform searchFieldRect = (RectTransform)_searchField.transform;
+        Vector3 searchFieldBottom = searchFieldRect.TransformPoint(new Vector3(0f, searchFieldRect.rect.yMin));
+        float searchFieldBottomY = _searchPanelRect.InverseTransformPoint(searchFieldBottom).y;
+
+        _searchPanelRect.DOKill();
+        _searchPanelRect.anchoredPosition = new Vector2(_searchPanelRect.anchoredPosition.x, _panelConfigs.collapsedBottomSpacing - searchFieldBottomY);
+    }
 
     private void PlayExpandPanelAnimation(string input)
     {
@@ -128,10 +142,12 @@ public class SearchPanel : MonoBehaviour
 
     private void RefreshTileOptions(string[] conditions)
     {
+        DeactivateAllTileOptions();
+
         for (int i = 0; i < conditions.Length; i++)
         {
             SetActiveTileOption(_tileOptionsArray[i], true);
-            _tileOptionsArray[i].Refresh(conditions[i]);
+            _tileOptionsArray[i].Refresh(conditions[i], i == 0);     //First condition belongs to the selected tile
         }
     }
 
