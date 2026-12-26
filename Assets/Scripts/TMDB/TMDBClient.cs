@@ -163,7 +163,8 @@ public class TMDBClient
 
         string imageUrl = $"{ImageBaseUrl}{sizeFormat}{posterPath}";
 
-        using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(imageUrl))
+        // Posters are only displayed, so there is no need to keep a second copy of their pixels in memory
+        using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(imageUrl, true))
         {
             var operation = request.SendWebRequest();
 

@@ -129,10 +129,14 @@ public class PosterCache : MonoBehaviour
                 );
             }
 
+            // The default mesh type traces the outline of the whole image, which stalls the game when many posters load
             Sprite sprite = Sprite.Create(
                 texture,
                 new Rect(0, 0, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f)
+                new Vector2(0.5f, 0.5f),
+                100f,
+                0,
+                SpriteMeshType.FullRect
             );
 
             entry.Texture = texture;
