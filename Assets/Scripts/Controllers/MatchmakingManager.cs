@@ -148,7 +148,8 @@ public class MatchmakingManager : MonoBehaviour
             token.ThrowIfCancellationRequested();
 
             // Unity recommends polling no faster than once per second.
-            await Task.Delay(1000, token);
+            // Task.Delay needs threads, which web builds don't have.
+            await Awaitable.WaitForSecondsAsync(1f, token);
 
             TicketStatusResponse response =
                 await GetTicketStatusAsync(token);
@@ -232,7 +233,9 @@ public class MatchmakingManager : MonoBehaviour
 
         bool connected = _networkGameController.ConnectToServer(
             response.ip,
-            (ushort)response.port
+            (ushort)response.port,
+            // Cloud Code has to request the PlayFab server with the match ID as its session ID.
+            response.matchId
         );
 
         if (!connected)

@@ -901,6 +901,7 @@ MonoBehaviour:
   _unityTransport: {fileID: 1608655004}
   _singlePlayerTransport: {fileID: 1608655007}
   _matchmakingManager: {fileID: 1693624963}
+  _secureProxyHost: possession-play-proxy.qualiatory.workers.dev
   _runAsSinglePlayer: 0
 --- !u!4 &225065938
 Transform:
@@ -5050,7 +5051,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_ProtocolType: 0
-  m_UseWebSockets: 0
+  m_UseWebSockets: 1
   m_UseEncryption: 0
   m_MaxPacketQueueSize: 128
   m_MaxPayloadSize: 6144

@@ -1,0 +1,15 @@
+name = "possession-play-proxy"
+main = "src/index.js"
+# Dates before 2024-09-02 ignore the port of the game server
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+# Replace YOUR_TITLE_ID with the PlayFab title id
+PLAYFAB_API_URL = "https://138320.playfabapi.com"
+GAME_PORT_NAME = "GameServer"
+
+# The PlayFab secret key must never be written in this file. Set it with: npx wrangler secret put PLAYFAB_SECRET_KEY
+
+[observability]
+enabled = true

@@ -9,6 +9,7 @@ using UnityEngine.UI;
 public class NetworkGameController : MonoBehaviour
 {
     private const string GameplaySceneName = "Gameplay";
+    private const ushort SecureProxyPort = 443;
 
     [Header("Debug Buttons (optional, only used by the Matchmaking scene)")]
     [SerializeField] private Button _startServer;
@@ -22,6 +23,10 @@ public class NetworkGameController : MonoBehaviour
     [SerializeField] private UnityTransport _unityTransport;
     [SerializeField] private SinglePlayerTransport _singlePlayerTransport;
     [SerializeField] private MatchmakingManager _matchmakingManager;
+
+    [Header("Web Client")]
+    [Tooltip("Host name only, e.g. possession-play-proxy.my-name.workers.dev. Used when the game is played on an https page.")]
+    [SerializeField] private string _secureProxyHost;
 
 #if UNITY_EDITOR
     [SerializeField] private bool _runAsSinglePlayer;
@@ -70,7 +75,7 @@ public class NetworkGameController : MonoBehaviour
         return true;
     }
 
-    public bool ConnectToServer(string ip, ushort port)
+    public bool ConnectToServer(string ip, ushort port, string sessionId)
     {
         if (NetworkManager.Singleton == null)
         {
@@ -84,11 +89,55 @@ public class NetworkGameController : MonoBehaviour
             return false;
         }
 
-        _unityTransport.SetConnectionData(ip, port);
-        
-        Debug.Log($"Connecting to {ip}:{port}");
+        // Browsers only allow secure connections from https pages, which the game server can't accept on its own
+        if (IsRunningOnSecurePage())
+        {
+            if (!TrySetSecureProxyConnection(ip, sessionId))
+                return false;
+        }
+        else
+        {
+            _unityTransport.UseEncryption = false;
+            _unityTransport.SetConnectionData(ip, port);
+
+            Debug.Log($"Connecting to {ip}:{port}");
+        }
 
         return TryRunClient();
+    }
+
+    // The URL is empty everywhere except in web builds
+    private static bool IsRunningOnSecurePage()
+    {
+        return Application.absoluteURL.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The proxy finds the game server on its own by using the PlayFab session id in the path
+    private bool TrySetSecureProxyConnection(string ip, string sessionId)
+    {
+        if (string.IsNullOrWhiteSpace(_secureProxyHost))
+        {
+            Debug.LogError("Secure proxy host is not set, can't connect from an https page.");
+            return false;
+        }
+
+        if (!Guid.TryParse(sessionId, out _))
+        {
+            Debug.LogError($"Invalid session id: {sessionId}");
+            return false;
+        }
+
+        string host = _secureProxyHost.Trim();
+
+        // The transport needs a valid IP here, but the browser connects to the host name given in the client secrets
+        _unityTransport.SetConnectionData(ip, SecureProxyPort);
+        _unityTransport.ConnectionData.WebSocketPath = $"/{sessionId}";
+        _unityTransport.UseEncryption = true;
+        _unityTransport.SetClientSecrets(host);
+
+        Debug.Log($"Connecting to wss://{host}/{sessionId}");
+
+        return true;
     }
 
     public void DisconnectFromServer()

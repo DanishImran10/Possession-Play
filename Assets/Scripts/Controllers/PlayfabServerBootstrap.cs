@@ -37,7 +37,7 @@ public class PlayFabServerBootstrap : MonoBehaviour
             if (connectionInfo?.GamePortsConfiguration == null)
                 throw new Exception("No game port configuration received from PlayFab.");
 
-            // Find our configured UDP port.
+            // Find our configured TCP port.
             GamePort gamePort = null;
 
             foreach (GamePort port in connectionInfo.GamePortsConfiguration)
@@ -66,7 +66,7 @@ public class PlayFabServerBootstrap : MonoBehaviour
             PlayFabMultiplayerAgentAPI.ReadyForPlayers();
 
             Debug.Log(
-                $"PlayFab server ready. Listening on UDP port " +
+                $"PlayFab server ready. Listening on TCP port " +
                 $"{gamePort.ServerListeningPort}. " +
                 $"External port: {gamePort.ClientConnectionPort}"
             );

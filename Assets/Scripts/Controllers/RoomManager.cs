@@ -21,7 +21,7 @@ public class RoomManager : MonoBehaviour
     private const string RoomName = "Private Room";
 
     // The Lobby service allows one read per second, and hides rooms that had no heartbeat for 30 seconds
-    private const int PollIntervalInMs = 2000;
+    private const float PollIntervalInSecs = 2f;
     private const float HeartbeatIntervalInSecs = 15f;
     private const int MaxFailedPolls = 5;
 
@@ -138,7 +138,8 @@ public class RoomManager : MonoBehaviour
             else if (!isReady)
                 OnStatusChanged?.Invoke(RoomStatus.WaitingForFriend);
 
-            await Task.Delay(PollIntervalInMs, token);
+            // Task.Delay needs threads, which web builds don't have
+            await Awaitable.WaitForSecondsAsync(PollIntervalInSecs, token);
 
             // Nothing left to watch, just stay in the room until the Gameplay scene loads
             if (_isMatchFound)

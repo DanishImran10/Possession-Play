@@ -31,7 +31,8 @@ public class RemoteConfigController : MonoBehaviour
     {
         // initialize Unity's authentication and core services, however check for internet connection
         // in order to fail gracefully without throwing exception if connection does not exist
-        if (Utilities.CheckForInternetConnection())
+        // Utilities.CheckForInternetConnection waits for a web request on the main thread, which freezes web builds
+        if (Application.internetReachability != NetworkReachability.NotReachable)
             await InitializeRemoteConfigAsync();
 
         RemoteConfigService.Instance.FetchCompleted += OnFetchCompleted;
